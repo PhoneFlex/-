@@ -35,7 +35,7 @@ async function fbSaveSettings(){ if(!db) return; try{ await db.collection("setti
 async function fbLoadSettings(){ if(!db) return; try{ var d=await db.collection("settings").doc("main").get(); if(d.exists&&d.data().settings){ appSettings=d.data().settings; localStorage.setItem('pf_settings',JSON.stringify(appSettings)); } }catch(e){} }
 async function fbSaveMsg(msg){ if(!db) return; try{ await db.collection("settings").doc("msg").set({msg:msg||'',updatedAt:Date.now()}); }catch(e){} }
 async function fbLoadMsg(){ if(!db) return ''; try{ var d=await db.collection("settings").doc("msg").get(); if(d.exists) return d.data().msg||''; }catch(e){} return ''; }
-async function fbSaveCompatAll(){ if(!db) return; try{ await db.collection("settings").doc("compat").set({data:compatData,updatedAt:Date.now()}); }catch(e){} }
+async function fbSaveCompatAll(){ if(!db) return; try{ await db.collection("settings").doc("compat").set({data:compatData,[STRIPPED] }catch(e){} }
 async function fbLoadCompat(){ if(!db) return; try{ var d=await db.collection("settings").doc("compat").get(); if(d.exists&&d.data().data){ compatData=d.data().data; } }catch(e){} }
 function applySettings(){ var map={unlock:'unlockCard',compat:'compatCard',borneo:'borneoCard',scanner:'scannerCard',repair:'repairCard',lessons:'lessonsCard',live:'liveCard'}; for(var k in map){ var el=document.getElementById(map[k]); if(el) el.style.display=appSettings[k]?"flex":"none"; } }
 function calcSubEnd(start,days){ return Number(start)+Number(days)*86400000; }
@@ -142,8 +142,8 @@ async function adminCreateUser(){
   document.getElementById('admNewName').value=''; document.getElementById('admNewPhone').value=''; document.getElementById('admNewUser').value=''; document.getElementById('admNewUserPass').value='';
   if(typeof renderAdminUsers==='function') renderAdminUsers();
 }
-                                                                    </script>
-                                                                    <style>
+  </script>
+  <style>
 *{box-sizing:border-box}
 body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;direction:rtl}
 .hidden{display:none!important}
@@ -264,10 +264,10 @@ var CAMERA_PHONES=[
 function getAllCameraPhones(){ var list=CAMERA_PHONES.slice(); try{ var fromCompat=(typeof compatData!=='undefined'?compatData:[]).map(function(c){return c[0];}); var seen={}; list.forEach(function(p){seen[p.name]=1;}); fromCompat.forEach(function(n){ if(!seen[n]){ seen[n]=1; list.push({name:n,code:n,ram:"---",rom:"---",cpu:"---",cam:"---",bat:"---",screen:"---",price:"---",img:""}); } }); }catch(e){} return list; }
 function findPhoneByCode(code){ code=String(code||'').toLowerCase().replace(/\s/g,''); var all=getAllCameraPhones(); for(var p of all){ var pc=String(p.code||'').toLowerCase().replace(/\s/g,''); if(pc===code||String(p.name).toLowerCase().replace(/\s/g,'').includes(code)||code.includes(pc)) return p; } return null; }
 function findCompatForCamera(code){ var all=(typeof compatData!=='undefined'?compatData:[]); var c=String(code||'').toLowerCase(); var byCode=all.filter(function(x){ return String(x[0]).toLowerCase().includes(c)||String(x[1]).toLowerCase().includes(c); }); if(byCode.length) return byCode; return all.filter(function(x){ return String(x[0]).toLowerCase().includes(c.split(' ')[0]||c); }); }
-function manualPickHTML(){ var all=getAllCameraPhones(); var opts=all.map(function(p){ return '<option value="'+p.code+'">'+p.name+'</option>'; }).join(''); return '<div style="background:#111;border:1px solid #ffb400;border-radius:12px;padding:12px;margin-top:10px"><b>📸 اختار اسم الجهاز:</b><br><input id="camSearchInput" class="search-box" placeholder="ابحث..." oninput="filterCamList()"><select id="manualCode" style="width:100%;padding:12px;border-radius:10px;background:#1e1e1e;color:#fff;border:1px solid #444">'+opts+'</select><button class="btn btn-green" onclick="showPhoneResult(document.getElementById(\'manualCode\').value,100)">✅ عرض الجهاز</button></div>'; }
+function manualPickHTML(){ var all=getAllCameraPhones(); var opts=all.map(function(p){ return '<option value="'+p.code+'">'+p.name+'</option>'; }).join(''); return '<div style="background:#111;border:1px solid #ffb400;border-radius:12px;padding:12px;margin-top:10px"><b>📸 اختار اسم الجهاز:</b><br><input id="camSearchInput" class="search-box" placeholder="ابحث: A12 , 10C , Hot 30 ..." oninput="filterCamList()"><select id="manualCode" style="width:100%;padding:12px;border-radius:10px;background:#1e1e1e;color:#fff;border:1px solid #444">'+opts+'</select><button class="btn btn-green" onclick="showPhoneResult(document.getElementById(\'manualCode\').value,100)">✅ عرض الجهاز</button></div>'; }
 function filterCamList(){ var q=(document.getElementById('camSearchInput').value||'').trim().toLowerCase(); var sel=document.getElementById('manualCode'); if(!sel) return; var all=getAllCameraPhones(); var filtered=q?all.filter(function(p){ return p.name.toLowerCase().includes(q)||String(p.code).toLowerCase().includes(q); }):all; sel.innerHTML=filtered.map(function(p){ return '<option value="'+p.code+'">'+p.name+'</option>'; }).join('')||'<option>ماكو نتيجة</option>'; }
 function openScanner(){ if(!appSettings.scanner&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('scannerView').classList.remove('hidden'); document.getElementById('scanResult').innerHTML=''; var cap=document.getElementById('camCapturedImg'); if(cap){ cap.style.display='none'; cap.src=''; } var v=document.getElementById('camVideo'); if(v) v.style.display='block'; window.scrollTo(0,0); }
-async function startCamera(){ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('متصفحك ما يدعم الكامرة'); return; } stopCamera(); try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:false}); }catch(e){ alert('ما كدرت افتح الكاميرا'); return; } var v=document.getElementById('camVideo'); var cap=document.getElementById('camCapturedImg'); if(cap) cap.style.display='none'; if(v) v.style.display='block'; v.srcObject=camStream; try{ await v.play(); }catch(e){} document.getElementById('scanLine').style.display='block'; }
+async function startCamera(){ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('متصفحك ما يدعم الكامرة'); return; } stopCamera(); try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:false}); }catch(e){ alert('ما كدرت افتح الكاميرا - اسمح للكامرة'); return; } var v=document.getElementById('camVideo'); var cap=document.getElementById('camCapturedImg'); if(cap) cap.style.display='none'; if(v) v.style.display='block'; v.srcObject=camStream; try{ await v.play(); }catch(e){} document.getElementById('scanLine').style.display='block'; }
 async function switchCamera(){ camFacing=(camFacing==='environment'?'user':'environment'); await startCamera(); }
 function stopCamera(){ if(camStream){ try{ camStream.getTracks().forEach(function(t){t.stop();}); }catch(e){} camStream=null; } var sl=document.getElementById('scanLine'); if(sl) sl.style.display='none'; }
 async function captureAndIdentify(){ var v=document.getElementById('camVideo'); var canvas=document.getElementById('camCanvas'); if(!v.srcObject||!v.videoWidth){ alert('افتح الكاميرا اولاً'); return; } canvas.width=v.videoWidth; canvas.height=v.videoHeight; canvas.getContext('2d').drawImage(v,0,0); try{ camCapturedDataURL=canvas.toDataURL('image/jpeg',0.85); }catch(e){ camCapturedDataURL=''; } var cap=document.getElementById('camCapturedImg'); if(cap&&camCapturedDataURL){ cap.src=camCapturedDataURL; cap.style.display='block'; if(v) v.style.display='none'; } document.getElementById('scanLine').style.display='none'; document.getElementById('scanResult').innerHTML='<div class="result-card"><h2>📸 تم التقاط الصورة ✅</h2></div>'+manualPickHTML(); stopCamera(); }
@@ -275,15 +275,21 @@ async function onFilePicked(e){ var file=e.target.files[0]; if(!file) return; va
 function showPhoneResult(code,conf){ var p=findPhoneByCode(code); if(!p){ document.getElementById('scanResult').innerHTML='<p>ما لكيت الجهاز.</p>'+manualPickHTML(); return; } var compat=findCompatForCamera(p.code); var compatHTML=compat.length?compat.map(function(c){ return '<div class="compat-card"><b>'+c[0]+'</b><br><small>'+c[1]+'</small></div>'; }).join(''):'<p>ماكو توافق</p>'; document.getElementById('scanResult').innerHTML='<div class="result-card"><p style="color:#4ade80">✅ تم التعرف - '+p.name+'</p><div style="font-size:22px;font-weight:900">'+p.name+'</div><p>📱 الشاشة: '+p.screen+'</p><p>🧠 المعالج: '+p.cpu+'</p><p>💾 الذاكرة: '+p.rom+' | الرام: '+p.ram+'</p><p>📷 الكاميرا: '+p.cam+'</p><p>🔋 البطارية: '+p.bat+'</p><p style="color:#fbbf24;font-size:18px;font-weight:900">السعر: '+p.price+' دينار</p><h3>🔧 توافقات:</h3>'+compatHTML+'</div>'; stopCamera(); }
 
 var compatData=[
-["SAMSUNG A12","شاشة A12 - تتوافق A12 / M12","screen"],["SAMSUNG A12","بطارية A12 - 5000mAh","battery"],["SAMSUNG A12","قاعدة شحن A12","charge"],["SAMSUNG A12","مخطط A12 - MT6765","schematic"],
-["SAMSUNG A30s","شاشة A30s","screen"],["SAMSUNG A30s","بطارية A30s - 4000mAh","battery"],
-["Redmi 10C","شاشة 10C","screen"],["Redmi 10C","بطارية 10C - 5000mAh","battery"],
-["Infinix Hot 30","شاشة Hot 30","screen"],["Infinix Hot 30","بطارية Hot 30 - 5000mAh","battery"],
-["Tecno Spark 10","شاشة Spark 10","screen"],["Tecno Spark 10","بطارية Spark 10 - 5000mAh","battery"],
-["SAMSUNG A14","شاشة A14","screen"],["SAMSUNG A14","بطارية A14 - 5000mAh","battery"],
-["SAMSUNG A22","شاشة A22","screen"],["Redmi Note 11","شاشة Note 11","screen"],
-["SAMSUNG A53","شاشة A53","screen"],["iPhone 11","شاشة iPhone 11","screen"],["iPhone XR","شاشة XR","screen"],
-["SAMSUNG A04s","شاشة A04s","screen"],["SAMSUNG A32","شاشة A32","screen"],["Redmi 12","شاشة Redmi 12","screen"]];
+["SAMSUNG A12","شاشة A12 - تتوافق A12 / M12","screen"],["SAMSUNG A12","بطارية A12 - 5000mAh - تتوافق M12","battery"],["SAMSUNG A12","قاعدة شحن A12 - تتوافق M12","charge"],["SAMSUNG A12","مخطط A12 - MT6765","schematic"],
+["SAMSUNG A30s","شاشة A30s - تتوافق A30 / A30s","screen"],["SAMSUNG A30s","بطارية A30s - 4000mAh","battery"],["SAMSUNG A30s","قاعدة شحن A30s","charge"],
+["Redmi 10C","شاشة 10C - تتوافق 10C / 10A","screen"],["Redmi 10C","بطارية 10C - 5000mAh","battery"],["Redmi 10C","قاعدة شحن 10C","charge"],
+["Infinix Hot 30","شاشة Hot 30 - تتوافق Hot 30 / Hot 30i","screen"],["Infinix Hot 30","بطارية Hot 30 - 5000mAh","battery"],["Infinix Hot 30","قاعدة شحن Hot 30","charge"],
+["Tecno Spark 10","شاشة Spark 10 - تتوافق Spark 10 / Spark 10C","screen"],["Tecno Spark 10","بطارية Spark 10 - 5000mAh","battery"],["Tecno Spark 10","قاعدة شحن Spark 10","charge"],
+["SAMSUNG A14","شاشة A14 4G - تتوافق A14 / A14 5G","screen"],["SAMSUNG A14","بطارية A14 - 5000mAh","battery"],
+["SAMSUNG A22","شاشة A22 4G","screen"],["SAMSUNG A22","بطارية A22 - 5000mAh","battery"],
+["Redmi Note 11","شاشة Note 11 - تتوافق Note 11 / Note 11S","screen"],["Redmi Note 11","بطارية Note 11 - 5000mAh","battery"],
+["SAMSUNG A53","شاشة A53","screen"],["SAMSUNG A53","بطارية A53 - 5000mAh","battery"],
+["iPhone 11","شاشة iPhone 11","screen"],["iPhone 11","بطارية iPhone 11 - 3110mAh","battery"],
+["iPhone XR","شاشة XR","screen"],["iPhone XR","بطارية XR - 2942mAh","battery"],
+["SAMSUNG A04s","شاشة A04s - تتوافق A04s / A04","screen"],["SAMSUNG A04s","بطارية A04s - 5000mAh","battery"],
+["SAMSUNG A32","شاشة A32 4G","screen"],["SAMSUNG A32","بطارية A32 - 5000mAh","battery"],
+["Redmi 12","شاشة Redmi 12","screen"],["Redmi 12","بطارية Redmi 12 - 5000mAh","battery"]
+];
 var compatFilter='all';
 function hideAllViews(){ ['homeView','adminView','scannerView','repairView','unlockView','compatView','borneoView','lessonsView','liveView','listView','logsView'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.add('hidden'); }); }
 function goHome(){ hideAllViews(); document.getElementById('homeView').classList.remove('hidden'); renderSubBar(); renderUserLogs(); var c=document.getElementById('countAll'); if(c) c.innerText=compatData.length+' توافق'; window.scrollTo(0,0); }
@@ -292,43 +298,72 @@ function openCat(t){ if(t==='compat'){ hideAllViews(); document.getElementById('
 function doSearch(){ var q=document.getElementById('search').value.trim(); if(q.length<2) return; var res=compatData.filter(function(c){ return c[0].includes(q)||c[1].includes(q); }); hideAllViews(); document.getElementById('listView').classList.remove('hidden'); document.getElementById('viewTitle').innerText='نتائج البحث: '+q; document.getElementById('viewGrid').innerHTML=res.length?res.map(function(c){ return '<div class="compat-card">'+c[0]+'<br><small>'+c[1]+'</small></div>'; }).join(''):'<p>ماكو نتائج</p>'; }
 function filterCompat(type,btn){ compatFilter=type; document.querySelectorAll('.compat-tabs button').forEach(function(b){ b.classList.remove('active'); }); if(btn) btn.classList.add('active'); renderCompat(); }
 function renderCompat(){ var list=compatData.filter(function(c){ return compatFilter==='all'||c[2]===compatFilter; }); var map={screen:'📱 شاشة',battery:'🔋 بطارية',charge:'🔌 قاعدة',schematic:'📜 مخطط'}; document.getElementById('compatList').innerHTML=list.map(function(c){ return '<div class="compat-card '+c[2]+'"><b>'+(map[c[2]]||'')+' '+c[0]+'</b><br><small>'+c[1]+'</small></div>'; }).join('')||'<p>ماكو</p>'; }
-async function renderSubBar(){ var el=document.getElementById('subBar'); if(!el||!currentUser) return; if(isAdmin()){ el.innerHTML='<div class="sub-bar"><div style="display:flex;align-items:center;gap:10px;justify-content:center">'+shopLogoHTML(shopNameOf(currentUser),44)+'<div style="text-align:right"><b>👑 المطور</b></div></div></div>'; return; } var left=daysLeft(currentUser); var total=currentUser.subDays||100; var pct=Math.max(0,Math.min(100,Math.round(left/total*100))); el.innerHTML='<div class="sub-bar '+(left<=0?'expired':'')+'"><b>'+shopNameOf(currentUser)+'</b><br><b>اشتراكك: '+subStatusHTML(currentUser)+'</b><br>ينتهي: '+fmtDate(currentUser.subEnd)+'<div class="sub-progress"><div style="width:'+pct+'%"></div></div></div>'; var msg=await fbLoadMsg(); if(msg){ el.innerHTML+='<div class="sub-bar" style="border-color:#ffb400">📢 <b>'+msg+'</b></div>'; } }
+async function renderSubBar(){ var el=document.getElementById('subBar'); if(!el||!currentUser) return; if(isAdmin()){ el.innerHTML='<div class="sub-bar"><div style="display:flex;align-items:center;gap:10px;justify-content:center">'+shopLogoHTML(shopNameOf(currentUser),44)+'<div style="text-align:right"><b>👑 المطور</b><br><small>'+shopNameOf(currentUser)+' | '+shopAddressOf(currentUser)+'</small></div></div></div>'; return; } var left=daysLeft(currentUser); var total=currentUser.subDays||100; var pct=Math.max(0,Math.min(100,Math.round(left/total*100))); el.innerHTML='<div class="sub-bar '+(left<=0?'expired':'')+'"><div style="display:flex;align-items:center;gap:10px;justify-content:center">'+shopLogoHTML(shopNameOf(currentUser),48)+'<div style="text-align:right"><b>'+shopNameOf(currentUser)+'</b><br><small>📞 '+shopPhoneOf(currentUser)+' | 📍 '+shopAddressOf(currentUser)+'</small><br><b>اشتراكك: '+subStatusHTML(currentUser)+'</b></div></div><br>ينتهي: '+fmtDate(currentUser.subEnd)+' | 🕒 اليوم: '+fmtDateTime(Date.now())+'<div class="sub-progress"><div style="width:'+pct+'%"></div></div><button class="btn btn-green" style="width:auto;padding:8px 14px" onclick="window.open(\'https://wa.me/9647738105665?text=\'+encodeURIComponent(\'هلا، اريد اجدد اشتراكي\'))">💬 تجديد - واتساب</button></div>'; var msg=await fbLoadMsg(); if(msg){ el.innerHTML+='<div class="sub-bar" style="border-color:#ffb400">📢 <b>'+msg+'</b></div>'; } }
 
 function formatVideoDuration(sec){ sec=Math.round(sec||0); var m=Math.floor(sec/60); var s=sec%60; return m+':'+(s<10?'0'+s:s); }
 function renderDevVideos(){ var el=document.getElementById('devVideosList'); if(!el) return; if(!pfVideos.length){ el.innerHTML='<p style="color:#aaa;text-align:center">ماكو فيديوهات بعد</p>'; return; } el.innerHTML='<h3 class="section-title">🎬 فيديوهات سيد عباس</h3>'+pfVideos.map(function(v){ return '<div class="video-card"><b>🎬 '+v.title+'</b><br><small style="color:#aaa">⏱️ '+formatVideoDuration(v.duration)+' | 📅 '+fmtDate(v.createdAt)+'</small><video controls playsinline preload="metadata" style="margin-top:8px"><source src="'+(v.url||v.src)+'" type="video/mp4"></video></div>'; }).join(''); }
-function renderAdminVideos(){ var el=document.getElementById('adminVideosList'); if(!el) return; if(!pfVideos.length){ el.innerHTML='<p style="color:#aaa">ماكو فيديوهات</p>'; return; } el.innerHTML=pfVideos.map(function(v){ return '<div class="video-card"><b>'+v.title+'</b> - '+formatVideoDuration(v.duration)+'<video controls playsinline preload="metadata" style="margin-top:8px"><source src="'+(v.url||v.src)+'"></video><button class="btn" style="background:#ff4444" onclick="adminDeleteVideo(\''+v.id+'\')">🗑️ حذف</button></div>'; }).join(''); }
+function renderAdminVideos(){ var el=document.getElementById('adminVideosList'); if(!el) return; if(!pfVideos.length){ el.innerHTML='<p style="color:#aaa">ماكو فيديوهات</p>'; return; } el.innerHTML=pfVideos.map(function(v){ return '<div class="video-card"><b>'+v.title+'</b> - '+formatVideoDuration(v.duration)+' - '+fmtDate(v.createdAt)+'<video controls playsinline preload="metadata" style="margin-top:8px"><source src="'+(v.url||v.src)+'"></video><button class="btn" style="background:#ff4444" onclick="adminDeleteVideo(\''+v.id+'\')">🗑️ حذف الفيديو</button></div>'; }).join(''); }
 async function adminDeleteVideo(id){ if(!requireAdmin()) return; if(!confirm('تحذف هذا الفيديو؟')) return; var v=pfVideos.find(function(x){ return x.id===id; }); try{ if(db&&v&&v._docId) await db.collection("videos").doc(v._docId).delete(); if(storage&&v&&v.storagePath){ try{ await storage.ref(v.storagePath).delete(); }catch(e){} } }catch(e){ alert(e.message); return; } pfVideos=pfVideos.filter(function(x){ return x.id!==id; }); renderAdminVideos(); renderDevVideos(); addLog('🗑️','انحذف فيديو','🎬 '+(v?v.title:''),{isGlobal:true}); alert('تم حذف الفيديو ✅'); }
+
+// ===== رفع مزدوج - اذا فشل Firebase يرفع على Catbox تلقائياً =====
+async function uploadToCatbox(file, onProgress){
+  var fd=new FormData(); fd.append('reqtype','fileupload'); fd.append('fileToUpload',file);
+  return new Promise(function(resolve,reject){
+    var xhr=new XMLHttpRequest(); xhr.open('POST','https://catbox.moe/user/api.php',true);
+    xhr.upload.onprogress=function(e){ if(e.lengthComputable&&onProgress) onProgress(Math.round(e.loaded/e.total*100)); };
+    xhr.onload=function(){ var t=(xhr.responseText||'').trim(); if(xhr.status>=200&&xhr.status<300&&t.indexOf('http')===0){ resolve(t); } else { reject(new Error(t||('HTTP '+xhr.status))); } };
+    xhr.onerror=function(){ reject(new Error('فشل الاتصال بسيرفر الرفع')); };
+    xhr.send(fd);
+  });
+}
 async function adminUploadVideo(){
   if(!requireAdmin()) return;
   var title=document.getElementById('admVideoTitle').value.trim();
   var file=document.getElementById('admVideoFile').files[0];
   var info=document.getElementById('admVideoInfo'); var status=document.getElementById('uploadStatus'); var btn=document.getElementById('uploadBtn');
-  if(!title){ alert('اكتب عنوان الفيديو'); return; }
-  if(!file){ alert('اختار فيديو'); return; }
-  if(!file.type.startsWith('video/')){ alert('اختار فيديو فقط'); return; }
-  if(!db||!storage){ alert('الفايربيس ما اتصل - حدث الصفحة'); return; }
+  if(!title){ alert('اكتب عنوان الفيديو اولاً'); return; }
+  if(!file){ alert('اختار فيديو اولاً'); return; }
+  if(!file.type.startsWith('video/')){ alert('اختار ملف فيديو فقط'); return; }
+  if(!db){ alert('الفايربيس ما اتصل - شغل النت وحدث الصفحة'); return; }
   if(info) info.innerText='⏳ جاري فحص الفيديو...'; if(status) status.innerText='';
-  if(btn){ btn.disabled=true; btn.innerText='⏳ جاري الرفع...'; }
+  if(btn){ btn.disabled=true; btn.innerText='⏳ جاري الرفع... لا تسكر الصفحة'; }
   var dur=0;
   try{ dur=await new Promise(function(resolve){ var u=URL.createObjectURL(file); var v=document.createElement('video'); v.preload='metadata'; v.muted=true; v.onloadedmetadata=function(){ URL.revokeObjectURL(u); resolve(v.duration||0); }; v.onerror=function(){ resolve(0); }; v.src=u; }); }catch(e){ dur=0; }
   if(dur && dur>VIDEO_MAX_SEC+0.5){ alert('⛔ الفيديو اكثر من دقيقتين - مدته '+formatVideoDuration(dur)); if(info) info.innerText='❌ اكثر من دقيقتين'; if(btn){ btn.disabled=false; btn.innerText='📤 رفع ونشر الفيديو - يطلع عند الكل'; } return; }
-  if(info) info.innerText='⏳ جاري الرفع مباشرة... لا تسكر الصفحة'; if(status) status.innerText='📤 جاري الرفع...';
+  var downloadURL=''; var storagePath=''; var usedMethod='';
   try{
-    var safe=file.name.replace(/[^a-zA-Z0-9_.-]/g,'_'); var path='videos/vid_'+Date.now()+'_'+safe; var ref=storage.ref(path);
+    if(info) info.innerText='⏳ جاري الرفع على Firebase...';
+    if(status) status.innerText='📤 جاري الرفع (1/2) - Firebase...';
+    var safe=file.name.replace(/[^a-zA-Z0-9_.-]/g,'_'); var path='videos/vid_'+Date.now()+'_'+safe;
+    if(!storage) throw new Error('Storage مو متفعل');
+    var ref=storage.ref(path);
     var snap=await ref.put(file, {contentType: file.type || 'video/mp4'});
-    var downloadURL=await snap.ref.getDownloadURL();
-    if(status) status.innerText='✅ تم الرفع - جاري النشر عند الكل...';
-    var newVideo={title:title,url:downloadURL,src:downloadURL,storagePath:path,duration:Math.round(dur||0),createdAt:Date.now()};
+    downloadURL=await snap.ref.getDownloadURL(); storagePath=path; usedMethod='Firebase';
+  }catch(e1){
+    console.log('Firebase failed, trying Catbox:', e1);
+    if(info) info.innerText='⚠️ Firebase ما رفع (Storage مو متفعل) - جاري الرفع على السيرفر البديل...';
+    if(status) status.innerText='📤 جاري الرفع (2/2) - سيرفر بديل... لا تسكر الصفحة';
+    try{
+      downloadURL=await uploadToCatbox(file, function(pct){ if(info) info.innerText='⏳ جاري الرفع على السيرفر البديل... '+pct+'%'; if(status) status.innerText='📤 جاري الرفع... '+pct+'%'; });
+      storagePath=''; usedMethod='Catbox';
+    }catch(e2){
+      console.log('Catbox failed:', e2);
+      var msg='❌ فشل الرفع بالطريقتين:\nFirebase: '+(e1.message||e1.code||e1)+'\nالبديل: '+(e2.message||e2);
+      if(info) info.innerText=msg; if(status) status.innerText=msg; alert(msg);
+      if(btn){ btn.disabled=false; btn.innerText='📤 رفع ونشر الفيديو - يطلع عند الكل'; }
+      return;
+    }
+  }
+  try{
+    if(status) status.innerText='✅ تم الرفع ('+usedMethod+') - جاري النشر عند الكل...';
+    var newVideo={title:title,url:downloadURL,src:downloadURL,storagePath:storagePath,duration:Math.round(dur||0),createdAt:Date.now(),method:usedMethod};
     var docRef=await db.collection("videos").add(newVideo); newVideo.id=docRef.id; newVideo._docId=docRef.id; pfVideos.unshift(newVideo);
     document.getElementById('admVideoTitle').value=''; document.getElementById('admVideoFile').value=''; document.getElementById('admVideoPreview').innerHTML='';
-    if(info) info.innerText='✅ تم النشر عند الكل'; if(status) status.innerText='✅ تم رفع ونشر الفيديو - يطلع عند الكل هسه';
-    renderAdminVideos(); renderDevVideos(); addLog('🎬','انضاف فيديو جديد','🎬 '+title,{isGlobal:true}); alert('✅ تم رفع ونشر الفيديو عند الكل');
+    if(info) info.innerText='✅ تم النشر عند الكل عن طريق '+usedMethod;
+    if(status) status.innerText='✅ تم رفع ونشر الفيديو - يطلع عند الكل هسه';
+    renderAdminVideos(); renderDevVideos(); addLog('🎬','انضاف فيديو جديد','🎬 '+title+' - ⏱️ '+formatVideoDuration(dur),{isGlobal:true}); alert('✅ تم رفع ونشر الفيديو عند الكل\nعن طريق: '+usedMethod);
   }catch(e){
-    console.log('Upload error:', e); var msg='❌ فشل الرفع: ';
-    if(e.code==='storage/unauthorized') msg+='الصلاحية مرفوضة - روح Storage > Rules ودوس Publish';
-    else if(e.code==='storage/unknown') msg+='تأكد ان الـ Bucket هو phone-flex-52401.appspot.com';
-    else msg+=(e.message||e.code);
-    if(info) info.innerText=msg; if(status) status.innerText=msg; alert(msg);
+    if(info) info.innerText='❌ تم الرفع بس فشل حفظ الرابط: '+e.message; alert('تم الرفع بس فشل حفظ الرابط: '+e.message+'\nالرابط: '+downloadURL);
   }
   if(btn){ btn.disabled=false; btn.innerText='📤 رفع ونشر الفيديو - يطلع عند الكل'; }
 }
@@ -347,35 +382,166 @@ function updateRepAutoTime(){ var el=document.getElementById('repAutoTime'); if(
 function openRepair(){ if(!appSettings.repair&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('repairView').classList.remove('hidden'); updateRepAutoTime(); if(repClockTimer) clearInterval(repClockTimer); repClockTimer=setInterval(updateRepAutoTime,1000); renderRepairs(); window.scrollTo(0,0); }
 function filterRepair(f){ repairFilter=f; renderRepairs(); }
 function clearRepairForm(){ ['repDevice','repFault','repCustomer','repPhone','repPrice'].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=''; }); updateRepAutoTime(); }
-async function addRepair(){ var device=document.getElementById('repDevice').value.trim(); var fault=document.getElementById('repFault').value.trim(); var works=document.getElementById('repWorks').value; var customer=document.getElementById('repCustomer').value.trim(); var phone=document.getElementById('repPhone').value.trim(); var price=parseInt(document.getElementById('repPrice').value||'0'); var status=document.getElementById('repStatus').value; if(!device||!fault||!customer||!phone){ alert("املأ الحقول المطلوبة *"); return; } var now=Date.now(); var r={device:device,fault:fault,works:works,customer:customer,phone:phone,price:price,status:status,owner:currentUser?currentUser.user:'',ownerName:currentUser?currentUser.name:'',createdAt:now}; await fbSaveRepair(r); if(!r._docId) repairs.unshift(r); addLog('✅','انضاف جهاز صيانة جديد','👤 '+customer+' - 📱 '+device,{isGlobal:true,owner:currentUser?currentUser.user:'all'}); alert("✅ تم حفظ الجهاز"); clearRepairForm(); renderRepairs(); }
-function renderRepairs(){
-  var allList=repairs; var list=allList; if(!isAdmin()) list=list.filter(function(r){ return r.owner===currentUser.user||r.phone===currentUser.phone; });
-  var q=document.getElementById('repSearch')?document.getElementById('repSearch').value.trim().toLowerCase():''; if(q) list=list.filter(function(r){ return JSON.stringify(r).toLowerCase().includes(q); });
-  if(repairFilter!=='الكل') list=list.filter(function(r){ return r.status===repairFilter; });
-  var total=list.length; var wait=list.filter(function(r){ return r.status==='قيد الصيانة'; }).length; var done=list.filter(function(r){ return r.status==='تم'; }).length; var money=list.reduce(function(s,r){ return s+(parseInt(r.price||0)); },0);
-  var set=function(id,v){ var e=document.getElementById(id); if(e) e.innerText=v; }; set('repTotal',total); set('repWait',wait); set('repDone',done); set('repMoney',money.toLocaleString()+' د.ع');
-  document.getElementById('repairList').innerHTML=list.length?list.map(function(r){ var realIdx=allList.indexOf(r); var when=r.createdAt||Date.now(); return '<div class="repair-card '+(r.status==='تم'?'done':'')+'"><div style="display:flex;align-items:center;gap:10px;background:#111;border:1px solid #ffb400;border-radius:12px;padding:10px;margin-bottom:8px">'+shopLogoHTML(shopNameOf(currentUser),56)+'<div><b style="color:#ffb400">⭕ '+shopNameOf(currentUser)+' ⭕</b><br><small>📞 '+shopPhoneOf(currentUser)+' | 📍 '+shopAddressOf(currentUser)+'</small><br><small style="color:#00d26a">🕒 '+fmtTimeOnly(when)+' | 📅 '+fmtDate(when)+'</small></div></div><div><b>📱 '+r.device+'</b> - '+r.status+'</div><div>👤 '+r.customer+' - 📞 '+r.phone+'</div><div>🔧 العطل: '+r.fault+'</div><div>💰 السعر: '+(r.price||0)+' دينار</div><div class="disclaimer-box">⚠️ غير مسؤولين عن الرام والشريحة<br>ويسقط حق المطالبة بالجهاز بعد مرور شهر من الاستلام</div><div class="repair-btns"><button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'received\')">📥 تم استلام جهازك</button><button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'inprogress\')">🛠️ قيد الصيانة</button><button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'done\')">✅ كمل جهازك</button><button class="btn-wa" style="background:#ffb400;color:#000" onclick="sendRepairWhatsApp('+realIdx+',\'unpaid\')">💰 لم تقم بدفع الاجور</button><button class="btn-call" onclick="window.open(\'tel:'+r.phone+'\')">📞 اتصال</button><button class="btn-print" onclick="printInvoice('+realIdx+')">🖨️ طباعة</button>'+(isAdmin()?'<button class="btn-done" onclick="markRepairDone('+realIdx+')">✅ كمل</button><button class="btn-edit" onclick="editRepair('+realIdx+')">✏️ تعديل</button><button class="btn-del" onclick="deleteRepair('+realIdx+')">🗑️ حذف</button>':'')+'</div></div>'; }).join(''):'<p style="text-align:center;color:#aaa">ماكو اجهزة</p>';
+async function addRepair(){
+  var device=document.getElementById('repDevice').value.trim();
+  var fault=document.getElementById('repFault').value.trim();
+  var works=document.getElementById('repWorks').value;
+  var customer=document.getElementById('repCustomer').value.trim();
+  var phone=document.getElementById('repPhone').value.trim();
+  var price=parseInt(document.getElementById('repPrice').value||'0');
+  var status=document.getElementById('repStatus').value;
+  if(!device||!fault||!customer||!phone){ alert("املأ الحقول المطلوبة *"); return; }
+  var now=Date.now();
+  var r={device:device,fault:fault,works:works,customer:customer,phone:phone,price:price,duration:fmtDateTime(now),repairTime:fmtTimeOnly(now),repairDate:fmtDate(now),status:status,owner:currentUser?currentUser.user:'',ownerName:currentUser?currentUser.name:'',createdAt:now};
+  await fbSaveRepair(r); if(!r._docId) repairs.unshift(r);
+  addLog('✅','انضاف جهاز صيانة جديد','👤 '+customer+' - 📱 '+device+' - 🔧 '+fault+' - 💰 '+price+' دينار',{isGlobal:true,owner:currentUser?currentUser.user:'all'});
+  alert("✅ تم حفظ الجهاز\n🕒 "+fmtTimeOnly(now)+"\n📅 "+fmtDate(now));
+  clearRepairForm(); renderRepairs();
 }
-async function markRepairDone(idx){ var r=repairs[idx]; if(!r) return; r.status='تم'; await fbSaveRepair(r); addLog('✅','اكتمل جهاز','👤 '+r.customer,{owner:r.owner||currentUser.user,targetUser:r.owner}); renderRepairs(); }
-function editRepair(idx){ var r=repairs[idx]; if(!r) return; document.getElementById('repDevice').value=r.device; document.getElementById('repFault').value=r.fault; document.getElementById('repWorks').value=r.works||'لا يعمل'; document.getElementById('repCustomer').value=r.customer; document.getElementById('repPhone').value=r.phone; document.getElementById('repPrice').value=r.price||''; document.getElementById('repStatus').value=r.status; window.scrollTo(0,0); }
-async function deleteRepair(idx){ if(!confirm('تحذف هذا الجهاز؟')) return; var r=repairs[idx]; if(!r) return; if(r._docId) await fbDeleteRepair(r._docId); repairs=repairs.filter(function(x,i){ return i!==idx; }); renderRepairs(); }
+function renderRepairs(){
+  var allList=repairs; var list=allList;
+  if(!isAdmin()) list=list.filter(function(r){ return r.owner===currentUser.user||r.phone===currentUser.phone; });
+  var q=document.getElementById('repSearch')?document.getElementById('repSearch').value.trim().toLowerCase():'';
+  if(q) list=list.filter(function(r){ return JSON.stringify(r).toLowerCase().includes(q); });
+  if(repairFilter!=='الكل') list=list.filter(function(r){ return r.status===repairFilter||(repairFilter==='تم'&&r.status==='تم'); });
+  var total=list.length;
+  var wait=list.filter(function(r){ return r.status==='قيد الصيانة'; }).length;
+  var done=list.filter(function(r){ return r.status==='تم'; }).length;
+  var money=list.reduce(function(s,r){ return s+(parseInt(r.price||0)); },0);
+  var set=function(id,v){ var e=document.getElementById(id); if(e) e.innerText=v; };
+  set('repTotal',total); set('repWait',wait); set('repDone',done); set('repMoney',money.toLocaleString()+' د.ع');
+  document.getElementById('repairList').innerHTML=list.length?list.map(function(r){
+    var realIdx=allList.indexOf(r); var when=r.createdAt||Date.now();
+    return '<div class="repair-card '+(r.status==='تم'?'done':'')+' '+(r.works==='لا يعمل'?'notwork':'')+'">'
+    +'<div style="display:flex;align-items:center;gap:10px;background:#111;border:1px solid #ffb400;border-radius:12px;padding:10px;margin-bottom:8px">'+shopLogoHTML(shopNameOf(currentUser),56)+'<div style="text-align:right"><b style="font-size:17px;color:#ffb400">⭕ '+shopNameOf(currentUser)+' ⭕</b><br><small>📞 '+shopPhoneOf(currentUser)+' | 📍 '+shopAddressOf(currentUser)+'</small><br><small style="color:#00d26a">🕒 '+fmtTimeOnly(when)+' | 📅 '+fmtDate(when)+'</small></div></div>'
+    +'<div class="top"><b>📱 '+r.device+'</b><span class="badge '+(r.status==='تم'?'badge-done':'badge-wait')+'">'+r.status+'</span></div>'
+    +'<div>👤 '+r.customer+' - 📞 <span dir="ltr">'+r.phone+'</span></div>'
+    +'<div>📱 نوع الجهاز: '+r.device+'</div>'
+    +'<div>🔧 العطل: '+r.fault+'</div>'
+    +'<div>💰 السعر: '+(r.price||0)+' دينار</div>'
+    +'<div>📊 الحالة: '+r.status+'</div>'
+    +'<div>🕒 الوقت: '+fmtTimeOnly(when)+' | 📅 التاريخ: '+fmtDate(when)+'</div>'
+    +'<div class="disclaimer-box">⚠️ غير مسؤولين عن الرام والشريحة<br>ويسقط حق المطالبة بالجهاز بعد مرور شهر من الاستلام</div>'
+    +'<div class="repair-btns">'
+    +'<button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'received\')">📥 تم استلام جهازك</button>'
+    +'<button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'inprogress\')">🛠️ قيد الصيانة</button>'
+    +'<button class="btn-wa" onclick="sendRepairWhatsApp('+realIdx+',\'done\')">✅ كمل جهازك</button>'
+    +'<button class="btn-wa" style="background:#ffb400;color:#000" onclick="sendRepairWhatsApp('+realIdx+',\'unpaid\')">💰 لم تقم بدفع الاجور</button>'
+    +'<button class="btn-call" onclick="window.open(\'tel:'+r.phone+'\')">📞 اتصال</button>'
+    +'<button class="btn-print" onclick="printInvoice('+realIdx+')">🖨️ طباعة الفاتورة</button>'
+    +(isAdmin()?'<button class="btn-done" onclick="markRepairDone('+realIdx+')">✅ كمل</button><button class="btn-edit" onclick="editRepair('+realIdx+')">✏️ تعديل</button><button class="btn-del" onclick="deleteRepair('+realIdx+')">🗑️ حذف</button>':'')
+    +'</div></div>';
+  }).join(''):'<p style="text-align:center;color:#aaa">ماكو اجهزة</p>';
+}
+async function markRepairDone(idx){ var r=repairs[idx]; if(!r) return; r.status='تم'; await fbSaveRepair(r); addLog('✅','اكتمل جهاز','👤 '+r.customer+' - 📱 '+r.device,{owner:r.owner||currentUser.user,targetUser:r.owner}); renderRepairs(); }
+function editRepair(idx){
+  var r=repairs[idx]; if(!r) return;
+  document.getElementById('repDevice').value=r.device;
+  document.getElementById('repFault').value=r.fault;
+  document.getElementById('repWorks').value=r.works||'لا يعمل';
+  document.getElementById('repCustomer').value=r.customer;
+  document.getElementById('repPhone').value=r.phone;
+  document.getElementById('repPrice').value=r.price||'';
+  document.getElementById('repStatus').value=r.status;
+  updateRepAutoTime(); window.scrollTo(0,0);
+}
+async function deleteRepair(idx){
+  if(!confirm('تحذف هذا الجهاز؟')) return;
+  var r=repairs[idx]; if(!r) return;
+  if(r._docId) await fbDeleteRepair(r._docId);
+  repairs=repairs.filter(function(x,i){ return i!==idx; });
+  addLog('🗑️','انحذف جهاز صيانة','👤 '+r.customer+' - 📱 '+r.device,{owner:r.owner||currentUser.user,targetUser:r.owner});
+  renderRepairs();
+}
 
-function openAdmin(){ if(!requireAdmin()) return; hideAllViews(); document.getElementById('adminView').classList.remove('hidden'); renderAdminToggles(); renderAdminUsers(); renderAdminCompat(); renderAdminVideos(); renderLogs(); fbLoadMsg().then(function(m){ document.getElementById('admMsgNow').innerText='الرسالة الحالية: '+(m||'ماكو'); }); if(document.getElementById('shopPreviewLogo')) document.getElementById('shopPreviewLogo').innerHTML=shopLogoHTML(document.getElementById('admShopName').value||'صيانة سيد عباس',52); window.scrollTo(0,0); }
-function renderAdminToggles(){ var labels={unlock:'🔓 UnlockTool',compat:'🔧 التوافقات',borneo:'📜 المخططات',scanner:'📷 صور الجهاز',repair:'🛠️ معلومات العميل',lessons:'🎓 الدورات',live:'📺 البث'}; document.getElementById('adminToggles').innerHTML=Object.keys(labels).map(function(k){ return '<div style="display:flex;justify-content:space-between;align-items:center;background:#2a2a2a;padding:10px;border-radius:8px;margin:6px 0"><span>'+labels[k]+'</span><button class="btn" style="width:auto;padding:8px 12px;background:'+(appSettings[k]?'#00d26a':'#ff4444')+'" onclick="toggleSetting(\''+k+'\')">'+(appSettings[k]?'✅ شغال':'⛔ مطفي')+'</button></div>'; }).join(''); }
+function openAdmin(){
+  if(!requireAdmin()) return;
+  hideAllViews(); document.getElementById('adminView').classList.remove('hidden');
+  renderAdminToggles(); renderAdminUsers(); renderAdminCompat(); renderAdminVideos(); renderLogs();
+  fbLoadMsg().then(function(m){ document.getElementById('admMsgNow').innerText='الرسالة الحالية: '+(m||'ماكو'); });
+  if(document.getElementById('shopPreviewLogo')) document.getElementById('shopPreviewLogo').innerHTML=shopLogoHTML(document.getElementById('admShopName').value||'صيانة سيد عباس',52);
+  window.scrollTo(0,0);
+}
+function renderAdminToggles(){
+  var labels={unlock:'🔓 UnlockTool',compat:'🔧 التوافقات',borneo:'📜 المخططات',scanner:'📷 صور الجهاز',repair:'🛠️ معلومات العميل',lessons:'🎓 الدورات',live:'📺 البث'};
+  document.getElementById('adminToggles').innerHTML=Object.keys(labels).map(function(k){ return '<div style="display:flex;justify-content:space-between;align-items:center;background:#2a2a2a;padding:10px;border-radius:8px;margin:6px 0"><span>'+labels[k]+'</span><button class="btn" style="width:auto;padding:8px 12px;background:'+(appSettings[k]?'#00d26a':'#ff4444')+'" onclick="toggleSetting(\''+k+'\')">'+(appSettings[k]?'✅ شغال':'⛔ مطفي')+'</button></div>'; }).join('');
+}
 function toggleSetting(k){ appSettings[k]=!appSettings[k]; saveSettings(); renderAdminToggles(); }
-async function adminSaveMsg(){ var m=document.getElementById('admMsg').value.trim(); if(!m) return; localStorage.setItem('pf_admin_msg',m); await fbSaveMsg(m); addLog('📢','انرسلت رسالة للكل','📢 '+m,{isGlobal:true}); alert('تم حفظ الرسالة ✅'); document.getElementById('admMsgNow').innerText='الرسالة الحالية: '+m; }
+async function adminSaveMsg(){
+  var m=document.getElementById('admMsg').value.trim(); if(!m) return;
+  localStorage.setItem('pf_admin_msg',m); await fbSaveMsg(m);
+  addLog('📢','انرسلت رسالة للكل','📢 '+m,{isGlobal:true});
+  alert('تم حفظ الرسالة ✅'); document.getElementById('admMsgNow').innerText='الرسالة الحالية: '+m;
+}
 async function adminClearMsg(){ localStorage.removeItem('pf_admin_msg'); await fbSaveMsg(''); alert('تم المسح'); }
-async function refreshAdminUsers(){ await syncUsersFromCloud(); renderAdminUsers(); alert('تم التحديث'); }
-async function renderAdminUsers(){ var q=document.getElementById('admUserSearch')?document.getElementById('admUserSearch').value.trim().toLowerCase():''; var list=getUsers().filter(function(u){ return u.user!=='admin'; }); if(q) list=list.filter(function(u){ return JSON.stringify(u).toLowerCase().includes(q); }); document.getElementById('adminUsersList').innerHTML=list.length?list.map(function(u){ return '<div class="user-card"><div style="display:flex;align-items:center;gap:10px;background:#111;border:1px solid #ffb400;border-radius:12px;padding:10px;margin-bottom:8px">'+shopLogoHTML(shopNameOf(u),52)+'<div><b style="color:#ffb400">'+shopNameOf(u)+'</b><br><small>📞 '+shopPhoneOf(u)+' | 📍 '+shopAddressOf(u)+'</small></div></div><b>👤 '+u.name+'</b> - @'+u.user+'<br>📞 '+(u.phone||'---')+' | 🔑 '+u.pass+'<br>'+subStatusHTML(u)+' | ينتهي: '+fmtDate(u.subEnd)+'<br><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-green" style="width:auto;padding:8px 10px" onclick="adminExtendUser(\''+u.user+'\')">➕ تجديد</button><button class="btn btn-dark" style="width:auto;padding:8px 10px" onclick="adminToggleUser(\''+u.user+'\')">⏸️ ايقاف/تشغيل</button><button class="btn" style="width:auto;padding:8px 10px;background:#ff4444" onclick="adminDeleteUser(\''+u.user+'\')">🗑️ حذف</button><button class="btn btn-dark" style="width:auto;padding:8px 10px" onclick="adminCopyUser(\''+u.user+'\')">📋 نسخ</button><button class="btn-wa" style="padding:8px 10px;border:none;border-radius:8px" onclick="sendAccountWhatsApp(\''+u.user+'\')">💬 دز الحساب</button></div></div>'; }).join(''):'<p>ماكو زبائن</p>'; }
+async function refreshAdminUsers(){ await syncUsersFromCloud(); renderAdminUsers(); alert('تم التحديث من الفايربيس'); }
+async function renderAdminUsers(){
+  var q=document.getElementById('admUserSearch')?document.getElementById('admUserSearch').value.trim().toLowerCase():'';
+  var list=getUsers().filter(function(u){ return u.user!=='admin'; });
+  if(q) list=list.filter(function(u){ return JSON.stringify(u).toLowerCase().includes(q); });
+  document.getElementById('adminUsersList').innerHTML=list.length?list.map(function(u){
+    return '<div class="user-card">'
+    +'<div style="display:flex;align-items:center;gap:10px;background:#111;border:1px solid #ffb400;border-radius:12px;padding:10px;margin-bottom:8px">'+shopLogoHTML(shopNameOf(u),52)+'<div><b style="font-size:16px;color:#ffb400">'+shopNameOf(u)+'</b><br><small>📞 '+shopPhoneOf(u)+' | 📍 '+shopAddressOf(u)+'</small><br><small style="color:#aaa">🕒 انشئ: '+fmtDateTime(u.subStart)+'</small></div></div>'
+    +'<b>👤 '+u.name+'</b> - @'+u.user+'<br>📞 '+(u.phone||'---')+' | 🔑 '+u.pass+'<br>'+subStatusHTML(u)+' | ينتهي: '+fmtDate(u.subEnd)
+    +'<br><div style="background:#111;border:1px dashed #444;border-radius:8px;padding:8px;margin:6px 0;font-size:12px;color:#aaa">📩 معاينة رسالة الزبون:<br>'+buildAccountMsg(u).replace(/\n/g,'<br>')+'</div>'
+    +'<div class="disclaimer-box">⚠️ غير مسؤولين عن الرام والشريحة<br>ويسقط حق المطالبة بالجهاز بعد مرور شهر من الاستلام</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-green" style="width:auto;padding:8px 10px" onclick="adminExtendUser(\''+u.user+'\')">➕ تجديد</button><button class="btn btn-dark" style="width:auto;padding:8px 10px" onclick="adminToggleUser(\''+u.user+'\')">⏸️ ايقاف/تشغيل</button><button class="btn" style="width:auto;padding:8px 10px;background:#ff4444" onclick="adminDeleteUser(\''+u.user+'\')">🗑️ حذف</button><button class="btn btn-dark" style="width:auto;padding:8px 10px" onclick="adminCopyUser(\''+u.user+'\')">📋 نسخ</button><button class="btn-wa" style="padding:8px 10px;border:none;border-radius:8px;cursor:pointer;font-weight:700" onclick="sendAccountWhatsApp(\''+u.user+'\')">💬 دز الحساب للزبون</button></div></div>';
+  }).join(''):'<p>ماكو زبائن</p>';
+}
 function sendAccountWhatsApp(user){ var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return; openWhatsApp(u.phone, buildAccountMsg(u)); }
-function adminCopyUser(user){ var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return; var txt=buildAccountMsg(u); if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ alert('تم النسخ ✅'); }); else alert(txt); }
-async function adminExtendUser(user){ var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return; var daysStr=prompt('كم يوم تجدد؟','100'); if(daysStr===null) return; var days=parseInt(daysStr); if(!days||days<1) return; var now=Date.now(); var stillActive=u.subActive!==false&&Number(u.subEnd||0)>now; var base=stillActive?Number(u.subEnd):now; if(!stillActive) u.subStart=now; u.subEnd=base+days*86400000; u.subDays=days; u.subActive=true; try{ await fbSaveUser(u); addLog('🔄','تم تجديد اشتراك','👤 '+u.name,{owner:u.user,targetUser:u.user}); alert('✅ تم التجديد'); }catch(e){ alert(e.message); } renderAdminUsers(); }
-async function adminToggleUser(user){ var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return; u.subActive=!u.subActive; try{ await fbSaveUser(u); }catch(e){} renderAdminUsers(); }
-async function adminDeleteUser(user){ if(!confirm('تحذف '+user+' ؟')) return; var u=getUsers().find(function(x){ return x.user===user; }); if(u) await fbDeleteUser(u); await syncUsersFromCloud(); renderAdminUsers(); }
-function renderAdminCompat(){ var q=document.getElementById('admCompatSearch')?document.getElementById('admCompatSearch').value.trim().toLowerCase():''; var list=compatData; if(q) list=list.filter(function(c){ return JSON.stringify(c).toLowerCase().includes(q); }); document.getElementById('adminCompatList').innerHTML=list.map(function(c,i){ return '<div class="compat-card">'+c[0]+' - '+c[1]+' <button class="btn" style="background:#ff4444;width:auto;padding:6px 10px" onclick="adminDelCompat('+i+')">حذف</button></div>'; }).join(''); }
-async function adminAddCompat(){ var t=document.getElementById('admCompatTitle').value.trim(); var d=document.getElementById('admCompatDesc').value.trim(); var ty=document.getElementById('admCompatType').value; if(!t||!d){ alert('املأ الحقول'); return; } compatData.unshift([t,d,ty]); await fbSaveCompatAll(); renderAdminCompat(); addLog('🔧','انضاف توافق جديد','🔧 '+t,{isGlobal:true}); alert('تم حفظ التوافق ✅'); }
-async function adminDelCompat(i){ compatData.splice(i,1); await fbSaveCompatAll(); renderAdminCompat(); }
-async function adminClearRepairs(){ if(!confirm('تحذف كل اجهزة الصيانة؟')) return; if(!db){ repairs=[]; renderRepairs(); return; } try{ var snap=await db.collection("repairs").get(); for(var d of snap.docs){ await db.collection("repairs").doc(d.id).delete(); } repairs=[]; renderRepairs(); alert('تم المسح'); }catch(e){ alert(e.message); } }
+function adminCopyUser(user){
+  var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return;
+  var txt=buildAccountMsg(u);
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ alert('تم النسخ ✅'); }); else alert(txt);
+}
+async function adminExtendUser(user){
+  var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return;
+  var daysStr=prompt('كم يوم تريد تجدد لـ '+u.name+' ؟\nالمدة الحالية: '+(u.subDays||100)+' يوم','100');
+  if(daysStr===null) return;
+  var days=parseInt(daysStr);
+  if(!days||days<1||days>3650){ alert('اكتب عدد ايام صحيح'); return; }
+  if(!confirm('تجدد لـ '+u.name+' '+days+' يوم؟')) return;
+  var now=Date.now(); var stillActive=u.subActive!==false && Number(u.subEnd||0) > now; var base=stillActive ? Number(u.subEnd) : now;
+  if(!stillActive) u.subStart=now; u.subEnd=base + days*86400000; u.subDays=days; u.subActive=true;
+  try{ await fbSaveUser(u); addLog('🔄','تم تجديد اشتراك','👤 '+u.name+' - @'+u.user+' - 📅 '+days+' يوم',{owner:u.user,targetUser:u.user}); alert('✅ تم التجديد '+days+' يوم'); }catch(e){ alert(e.message); }
+  renderAdminUsers();
+}
+async function adminToggleUser(user){
+  var u=getUsers().find(function(x){ return x.user===user; }); if(!u) return;
+  u.subActive=!u.subActive; try{ await fbSaveUser(u); }catch(e){}
+  addLog(u.subActive?'▶️':'⏸️',u.subActive?'تم تشغيل حساب':'تم ايقاف حساب','👤 '+u.name+' - @'+u.user,{owner:u.user,targetUser:u.user});
+  renderAdminUsers();
+}
+async function adminDeleteUser(user){
+  if(!confirm('تحذف '+user+' ؟')) return;
+  var u=getUsers().find(function(x){ return x.user===user; });
+  if(u) await fbDeleteUser(u); await syncUsersFromCloud();
+  addLog('🗑️','انحذف حساب','👤 '+(u?u.name:user)+' - @'+user,{owner:user,targetUser:user});
+  renderAdminUsers();
+}
+function renderAdminCompat(){
+  var q=document.getElementById('admCompatSearch')?document.getElementById('admCompatSearch').value.trim().toLowerCase():'';
+  var list=compatData; if(q) list=list.filter(function(c){ return JSON.stringify(c).toLowerCase().includes(q); });
+  document.getElementById('adminCompatList').innerHTML=list.map(function(c,i){ return '<div class="compat-card">'+c[0]+' - '+c[1]+' <button class="btn" style="background:#ff4444;width:auto;padding:6px 10px" onclick="adminDelCompat('+i+')">حذف</button></div>'; }).join('');
+}
+async function adminAddCompat(){
+  var t=document.getElementById('admCompatTitle').value.trim();
+  var d=document.getElementById('admCompatDesc').value.trim();
+  var ty=document.getElementById('admCompatType').value;
+  if(!t||!d){ alert('املأ الحقول'); return; }
+  compatData.unshift([t,d,ty]); await fbSaveCompatAll(); renderAdminCompat();
+  addLog('🔧','انضاف توافق جديد','🔧 '+t+' - '+d,{isGlobal:true});
+  alert('تم حفظ التوافق ✅');
+}
+async function adminDelCompat(i){
+  var c=compatData[i]; compatData.splice(i,1); await fbSaveCompatAll(); renderAdminCompat();
+  if(c) addLog('🗑️','انحذف توافق','🔧 '+c[0]+' - '+c[1],{owner:currentUser.user});
+}
+async function adminClearRepairs(){
+  if(!confirm('تحذف كل اجهزة الصيانة؟')) return;
+  if(!db){ repairs=[]; renderRepairs(); return; }
+  try{ var snap=await db.collection("repairs").get(); for(var d of snap.docs){ await db.collection("repairs").doc(d.id).delete(); } repairs=[]; renderRepairs(); addLog('🗑️','انحذفت كل اجهزة الصيانة','تم المسح',{isGlobal:true}); alert('تم المسح'); }catch(e){ alert(e.message); }
+}
 
 var unlockBrandsData={Samsung:["Galaxy A12 (SM-A125F)","Galaxy A14 (SM-A145F)","Galaxy A22 (SM-A225F)","Galaxy A32 (SM-A325F)"],Xiaomi:["Redmi 10C","Redmi 12","Redmi Note 11","Poco X3"],Infinix:["Hot 30","Hot 30i","Note 30"],Tecno:["Spark 10","Spark 10C","Camon 20"],Realme:["C55","C53","Note 50"],Oppo:["A57","A77","A17"],Huawei:["Nova Y70","Nova 9 SE"],iPhone:["iPhone 11","iPhone XR","iPhone 12"]};
 var unlockBrand='Samsung',unlockMode='Download',unlockOp='Remove FRP',unlockModelName='Galaxy A12 (SM-A125F)';
@@ -389,24 +555,61 @@ function onUnlockModelChange(){ unlockModelName=document.getElementById('unlockM
 function setUnlockMode(m,btn){ unlockMode=m; document.querySelectorAll('.mode-tabs button').forEach(function(b){ b.classList.remove('active'); }); if(btn) btn.classList.add('active'); updateUnlockInfo(); }
 function renderUnlockOps(){ var ops=unlockOpsData[unlockBrand]||unlockOpsData.Samsung; document.getElementById('unlockOps').innerHTML=ops.map(function(o){ return '<div class="op-item '+(o===unlockOp?'active':'')+'" onclick="selectUnlockOp(\''+o+'\')"><div><b>'+o+'</b><small>'+unlockBrand+' - '+unlockMode+'</small></div><span>▶</span></div>'; }).join(''); }
 function selectUnlockOp(o){ unlockOp=o; renderUnlockOps(); updateUnlockInfo(); }
-function updateUnlockInfo(){ document.getElementById('unlockTitle').innerText=unlockBrand+' - '+unlockModelName; document.getElementById('unlockSub').innerText=unlockMode+' Mode | '+unlockOp; document.getElementById('unlockDeviceInfo').innerHTML='<b>الشركة:</b> '+unlockBrand+' | <b>الموديل:</b> '+unlockModelName+'<br><b>الوضع:</b> '+unlockMode+' | <b>العملية:</b> '+unlockOp; }
+function updateUnlockInfo(){ document.getElementById('unlockTitle').innerText=unlockBrand+' - '+unlockModelName; document.getElementById('unlockSub').innerText=unlockMode+' Mode | '+unlockOp; document.getElementById('unlockDeviceInfo').innerHTML='<b>الشركة:</b> '+unlockBrand+' | <b>الموديل:</b> '+unlockModelName+'<br><b>الوضع:</b> '+unlockMode+' | <b>العملية:</b> '+unlockOp+'<br><b>الحالة:</b> جاهز ✅'; }
 function adminAddUnlockOp(){ var n=document.getElementById('admUnlockOp').value.trim(); if(!n){ alert('اكتب اسم العملية'); return; } if(!unlockOpsData[unlockBrand]) unlockOpsData[unlockBrand]=[]; unlockOpsData[unlockBrand].push(n); renderUnlockOps(); alert('تم اضافة '+n); }
 var unlockTimer=null,unlockPct=0;
-function startUnlock(){ if(unlockTimer) return; unlockPct=0; var log=document.getElementById('unlockLog'); log.innerHTML='<div class="info">▶ بدء: '+unlockOp+'</div>'; var steps=['جاري الاتصال...','قراءة معلومات الجهاز...','جاري فك القفل...','تم بنجاح ✅']; var si=0; unlockTimer=setInterval(function(){ unlockPct=Math.min(100,unlockPct+10); document.getElementById('unlockProgress').style.width=unlockPct+'%'; document.getElementById('unlockPercent').innerText=unlockPct+'%'; document.getElementById('unlockStatus').innerText=steps[Math.min(si,steps.length-1)]; if(unlockPct%30===0&&si<steps.length){ log.innerHTML+='<div class="ok">✅ '+steps[si]+'</div>'; si++; } if(unlockPct>=100){ clearInterval(unlockTimer); unlockTimer=null; log.innerHTML+='<div class="ok">🎉 تمت العملية بنجاح!</div>'; } },400); }
+function startUnlock(){
+  if(unlockTimer) return; unlockPct=0;
+  var log=document.getElementById('unlockLog');
+  log.innerHTML='<div class="info">▶ بدء: '+unlockOp+' - '+unlockModelName+'</div>';
+  var steps=['جاري الاتصال بالجهاز...','قراءة معلومات الجهاز...','جاري فك القفل...','جاري التحقق...','تم بنجاح ✅']; var si=0;
+  unlockTimer=setInterval(function(){
+    unlockPct=Math.min(100,unlockPct+10);
+    document.getElementById('unlockProgress').style.width=unlockPct+'%';
+    document.getElementById('unlockPercent').innerText=unlockPct+'%';
+    document.getElementById('unlockStatus').innerText=steps[Math.min(si,steps.length-1)];
+    if(unlockPct%30===0&&si<steps.length){ log.innerHTML+='<div class="ok">✅ '+steps[si]+'</div>'; si++; }
+    if(unlockPct>=100){ clearInterval(unlockTimer); unlockTimer=null; log.innerHTML+='<div class="ok">🎉 تمت العملية بنجاح!</div>'; }
+  },400);
+}
 function stopUnlock(){ if(unlockTimer){ clearInterval(unlockTimer); unlockTimer=null; document.getElementById('unlockStatus').innerText='تم الايقاف'; } }
 
-var borneoData={"Samsung A12":{img:"board-a12.jpg",comps:[{name:"CPU MT6765",x:38,y:28,w:22,h:18,desc:"المعالج الرئيسي",schematic:"CPU - 1.8GHz Octa",ways:["CPU -> RAM","CPU -> UFS"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن",schematic:"Charging IC - 5V",ways:["قاعدة الشحن -> IC الشحن -> البطارية"]},{name:"كونكتر الشاشة",x:12,y:42,w:18,h:10,desc:"كونكتر الشاشة",schematic:"LCD Connector",ways:["الشاشة -> الكونكتر -> CPU"]},{name:"البطارية",x:45,y:75,w:20,h:14,desc:"كونكتر البطارية",schematic:"Battery Connector",ways:["البطارية -> IC الطاقة"]}]},"Samsung A14":{img:"board-a12.jpg",comps:[{name:"CPU",x:38,y:28,w:22,h:18,desc:"المعالج",schematic:"CPU",ways:["CPU -> RAM"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن",schematic:"Charging IC",ways:["الشحن -> البطارية"]}]}};
+var borneoData={
+"Samsung A12":{img:"board-a12.jpg",comps:[{name:"CPU MT6765",x:38,y:28,w:22,h:18,desc:"المعالج الرئيسي",schematic:"CPU - 1.8GHz Octa",ways:["CPU -> RAM - خط الذاكرة","CPU -> UFS - خط التخزين"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن والطاقة",schematic:"Charging IC - 5V",ways:["قاعدة الشحن -> IC الشحن -> البطارية"]},{name:"كونكتر الشاشة",x:12,y:42,w:18,h:10,desc:"كونكتر الشاشة",schematic:"LCD Connector",ways:["الشاشة -> الكونكتر -> CPU"]},{name:"البطارية",x:45,y:75,w:20,h:14,desc:"كونكتر البطارية",schematic:"Battery Connector",ways:["البطارية -> IC الطاقة"]}]},
+"Samsung A14":{img:"board-a12.jpg",comps:[{name:"CPU",x:38,y:28,w:22,h:18,desc:"المعالج",schematic:"CPU",ways:["CPU -> RAM"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن",schematic:"Charging IC",ways:["الشحن -> البطارية"]}]}
+};
 var borneoModel='Samsung A12',borneoMode='bitmap',borneoZoom=1,selectedComp=null;
 function openBorneo(model){ if(model) borneoModel=model; if(!appSettings.borneo&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('borneoView').classList.remove('hidden'); document.getElementById('borneoTitle').innerText='مخططات فون فلكس - '+borneoModel; renderBorneo(); window.scrollTo(0,0); }
 function setBorneoMode(m,btn){ borneoMode=m; document.querySelectorAll('.borneo-tools button').forEach(function(b){ b.classList.remove('active'); }); if(btn) btn.classList.add('active'); renderBorneo(); }
 function zoomBorneo(d){ borneoZoom=Math.max(0.6,Math.min(2.5,borneoZoom+d)); document.getElementById('boardImgWrap').style.transform='scale('+borneoZoom+')'; }
 function resetZoomBorneo(){ borneoZoom=1; document.getElementById('boardImgWrap').style.transform='scale(1)'; }
 function clearBorneoSelection(){ selectedComp=null; renderBorneo(); }
-function renderBorneo(){ var data=borneoData[borneoModel]||borneoData["Samsung A12"]; document.getElementById('boardImg').src=data.img; var hs=document.getElementById('hotspots'); hs.innerHTML=''; data.comps.forEach(function(c,idx){ var d=document.createElement('div'); d.className='hotspot'+(selectedComp===idx?' active':''); d.style.left=c.x+'%'; d.style.top=c.y+'%'; d.style.width=c.w+'%'; d.style.height=c.h+'%'; d.innerHTML='<span>'+c.name+'</span>'; d.onclick=function(){ selectedComp=idx; renderBorneo(); }; hs.appendChild(d); }); document.getElementById('compListBorneo').innerHTML=data.comps.map(function(c,idx){ return '<div class="comp-row '+(selectedComp===idx?'active':'')+'" onclick="selectedComp='+idx+';renderBorneo()"><span>'+c.name+'</span><span>📍</span></div>'; }).join(''); if(selectedComp!==null){ var c=data.comps[selectedComp]; document.getElementById('partInfoBorneo').innerHTML='<div class="way-borneo"><b>'+c.name+'</b><br>'+c.desc+'<br><b>المخطط:</b> '+c.schematic+'</div>'; document.getElementById('schematicBoxBorneo').innerHTML='<b>'+c.name+'</b><br>'+c.schematic; document.getElementById('waysBorneo').innerHTML='<h3>🛤️ Ways - '+c.name+'</h3>'+c.ways.map(function(w){ return '<div class="way-borneo">➡️ '+w+'</div>'; }).join(''); } else { document.getElementById('partInfoBorneo').innerHTML='👆 اضغط على اي قطعة...'; document.getElementById('schematicBoxBorneo').innerHTML='اضغط على اي قطعة...'; document.getElementById('waysBorneo').innerHTML=''; } }
+function renderBorneo(){
+  var data=borneoData[borneoModel]||borneoData["Samsung A12"];
+  document.getElementById('boardImg').src=data.img;
+  var hs=document.getElementById('hotspots'); hs.innerHTML='';
+  var labels=document.getElementById('connLabels'); labels.innerHTML='';
+  var svg=document.getElementById('traceSvg'); svg.innerHTML='';
+  data.comps.forEach(function(c,idx){
+    var d=document.createElement('div'); d.className='hotspot'+(selectedComp===idx?' active':''); d.style.left=c.x+'%'; d.style.top=c.y+'%'; d.style.width=c.w+'%'; d.style.height=c.h+'%'; d.innerHTML='<span>'+c.name+'</span>'; d.onclick=function(){ selectedComp=idx; renderBorneo(); }; hs.appendChild(d);
+  });
+  document.getElementById('compListBorneo').innerHTML=data.comps.map(function(c,idx){ return '<div class="comp-row '+(selectedComp===idx?'active':'')+'" onclick="selectedComp='+idx+';renderBorneo()"><span>'+c.name+'</span><span>📍</span></div>'; }).join('');
+  if(selectedComp!==null){
+    var c=data.comps[selectedComp];
+    document.getElementById('partInfoBorneo').innerHTML='<div class="way-borneo"><b>'+c.name+'</b><br>'+c.desc+'<br><b>المخطط:</b> '+c.schematic+'</div>';
+    document.getElementById('schematicBoxBorneo').innerHTML='<b>'+c.name+'</b><br>'+c.schematic+'<br><br>📐 قياس: استخدم الافوميتر على وضع الجرس';
+    document.getElementById('waysBorneo').innerHTML='<h3>🛤️ Ways - '+c.name+'</h3>'+c.ways.map(function(w){ return '<div class="way-borneo">➡️ '+w+'</div>'; }).join('');
+  } else {
+    document.getElementById('partInfoBorneo').innerHTML='👆 اضغط على اي قطعة بالبورد...';
+    document.getElementById('schematicBoxBorneo').innerHTML='اضغط على اي قطعة...';
+    document.getElementById('waysBorneo').innerHTML='';
+  }
+}
 
 function openLive(){ if(!appSettings.live&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('liveView').classList.remove('hidden'); window.scrollTo(0,0); }
 function openLivePlatform(p){ var urls={tiktok:'https://www.tiktok.com/@phoneflex',facebook:'https://www.facebook.com/phoneflex',youtube:'https://www.youtube.com/@phoneflex'}; window.open(urls[p]); }
 function setLiveLink(){ var link=document.getElementById('liveLinkInput').value.trim(); if(!link){ alert('الصق الرابط'); return; } document.getElementById('liveFrameWrap').innerHTML='<iframe src="'+link+'" style="width:100%;height:300px;border:none" allowfullscreen></iframe>'; }
+
 document.addEventListener('DOMContentLoaded',function(){ checkLogin(); if(document.getElementById('shopPreviewLogo')) document.getElementById('shopPreviewLogo').innerHTML=shopLogoHTML('صيانة سيد عباس',52); });
 window.addEventListener('load',function(){ if(!currentUser) showLogin(); });
 </script>
