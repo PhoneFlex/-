@@ -35,7 +35,7 @@ async function fbSaveSettings(){ if(!db) return; try{ await db.collection("setti
 async function fbLoadSettings(){ if(!db) return; try{ var d=await db.collection("settings").doc("main").get(); if(d.exists&&d.data().settings){ appSettings=d.data().settings; localStorage.setItem('pf_settings',JSON.stringify(appSettings)); } }catch(e){} }
 async function fbSaveMsg(msg){ if(!db) return; try{ await db.collection("settings").doc("msg").set({msg:msg||'',updatedAt:Date.now()}); }catch(e){} }
 async function fbLoadMsg(){ if(!db) return ''; try{ var d=await db.collection("settings").doc("msg").get(); if(d.exists) return d.data().msg||''; }catch(e){} return ''; }
-async function fbSaveCompatAll(){ if(!db) return; try{ await db.collection("settings").doc("compat").set({data:compatData,[STRIPPED] }catch(e){} }
+async function fbSaveCompatAll(){ if(!db) return; try{ await db.collection("settings").doc("compat").set({data:compatData, updatedAt:Date.now()}); }catch(e){} }
 async function fbLoadCompat(){ if(!db) return; try{ var d=await db.collection("settings").doc("compat").get(); if(d.exists&&d.data().data){ compatData=d.data().data; } }catch(e){} }
 function applySettings(){ var map={unlock:'unlockCard',compat:'compatCard',borneo:'borneoCard',scanner:'scannerCard',repair:'repairCard',lessons:'lessonsCard',live:'liveCard'}; for(var k in map){ var el=document.getElementById(map[k]); if(el) el.style.display=appSettings[k]?"flex":"none"; } }
 function calcSubEnd(start,days){ return Number(start)+Number(days)*86400000; }
@@ -86,8 +86,9 @@ function checkLogin(){
     if(saved){
       var s=JSON.parse(saved);
       if(s&&s.user&&s.pass){
+        if(s.user==="admin"&&checkDevPass(s.pass)){ currentUser=s; showApp(); fbLoadLogs(); fbLoadVideos(); return; }
         currentUser=s; showApp(); fbLoadSettings().then(function(){applySettings();}); fbLoadCompat(); fbLoadLogs(); fbLoadVideos();
-        if(s.user!=="admin"&&db){ syncUsersFromCloud().then(function(){ var fresh=getUsers().find(function(x){return x.user===s.user;}); if(!fresh){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); alert("تم حذف حسابك"); return; } if(String(fresh.pass)!==String(s.pass)){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); return; } if(fresh.role!=='admin'&&isSubExpired(fresh)){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); alert("⏳ اشتراكك خلص"); return; } currentUser=fresh; localStorage.setItem('pf_session',JSON.stringify(fresh)); renderSubBar(); }).catch(function(){}); }
+        if(db){ syncUsersFromCloud().then(function(){ var fresh=getUsers().find(function(x){return x.user===s.user;}); if(!fresh){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); alert("تم حذف حسابك"); return; } if(String(fresh.pass)!==String(s.pass)){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); return; } if(fresh.role!=='admin'&&isSubExpired(fresh)){ localStorage.removeItem('pf_session'); currentUser=null; showLogin(); alert("⏳ اشتراكك خلص"); return; } currentUser=fresh; localStorage.setItem('pf_session',JSON.stringify(fresh)); renderSubBar(); }).catch(function(){}); }
         return;
       }
     }
@@ -97,7 +98,8 @@ function checkLogin(){
 function showLogin(){ var l=document.getElementById('loginView'); if(l){ l.classList.remove('hidden'); l.style.display='block'; } var m=document.getElementById('mainApp'); if(m){ m.classList.add('hidden'); m.style.display='none'; } }
 function showApp(){ var l=document.getElementById('loginView'); if(l){ l.classList.add('hidden'); l.style.display='none'; } var m=document.getElementById('mainApp'); if(m){ m.classList.remove('hidden'); m.style.display='block'; } var b=document.getElementById('userBadge'); if(b) b.innerText=isAdmin()?"👑 المطور: "+currentUser.name:"👤 "+currentUser.name; var ab=document.getElementById('adminBtn'); if(ab) ab.style.display=isAdmin()?"block":"none"; applySettings(); goHome(); }
 async function doLogin(){
-  var u=document.getElementById('loginUser').value.trim(); var p=document.getElementById('loginPass').value.trim();
+  var uEl=document.getElementById('loginUser'); var pEl=document.getElementById('loginPass');
+  var u=uEl?uEl.value.trim():''; var p=pEl?pEl.value.trim():'';
   if(!u||!p){ alert("اكتب المعرف وكلمة السر"); return false; }
   if(u==="admin"&&checkDevPass(p)){
     currentUser={name:"سيد عباس - المطور",user:"admin",pass:p,phone:"07738105665",role:"admin",shopName:"صيانة سيد عباس",shopPhone:"07738105665",shopAddress:"البصرة - العشار",subActive:true,subDays:9999,subStart:Date.now(),subEnd:Date.now()+9999*86400000};
@@ -142,8 +144,8 @@ async function adminCreateUser(){
   document.getElementById('admNewName').value=''; document.getElementById('admNewPhone').value=''; document.getElementById('admNewUser').value=''; document.getElementById('admNewUserPass').value='';
   if(typeof renderAdminUsers==='function') renderAdminUsers();
 }
-  </script>
-  <style>
+</script>
+<style>
 *{box-sizing:border-box}
 body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;direction:rtl}
 .hidden{display:none!important}
@@ -228,7 +230,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;dir
 </style>
 </head>
 <body>
-<div id="loginView"><div class="login-wrap"><div style="font-size:50px">📱</div><h1>فون فلكس</h1><p>Phone Flex - البصرة العشار</p><p style="color:#4ade80;font-size:12px">☁️ دخول آمن - مربوط بالفايربيس</p><input id="loginUser" placeholder="المعرف"><input id="loginPass" type="password" placeholder="كلمة السر" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn btn-green" onclick="doLogin()">دخول ✅</button><button class="btn btn-dark" onclick="window.open('https://wa.me/9647738105665?text='+encodeURIComponent('هلا، اريد حساب فون فلكس'))">💬 طلب حساب - واتساب</button></div></div>
+<div id="loginView"><div class="login-wrap"><div style="font-size:50px">📱</div><h1>فون فلكس</h1><p>Phone Flex - البصرة العشار</p><p style="color:#4ade80;font-size:12px">☁️ دخول آمن - مربوط بالفايربيس</p><input id="loginUser" placeholder="المعرف" autocomplete="username"><input id="loginPass" type="password" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn btn-green" onclick="doLogin()">دخول ✅</button><button class="btn btn-dark" onclick="window.open('https://wa.me/9647738105665?text='+encodeURIComponent('هلا، اريد حساب فون فلكس'))">💬 طلب حساب - واتساب</button><p style="font-size:11px;color:#777">للمطور: admin / 1988</p></div></div>
 <div id="mainApp" class="hidden"><div class="container">
 <div class="topbar"><div><b>📱 فون فلكس</b> <span id="userBadge" style="font-size:12px;color:#aaa"></span></div><div style="display:flex;gap:6px"><button class="btn btn-dark" style="width:auto;padding:8px 12px" onclick="openUserLogs()">🔔 الاشعارات</button><button class="btn btn-dark" id="adminBtn" style="display:none;width:auto;padding:8px 12px" onclick="openAdmin()">👑 لوحة المطور</button><button class="btn btn-dark" style="width:auto;padding:8px 12px;background:#ff4444;border:none" onclick="doLogout()">خروج</button></div></div>
 <div id="subBar"></div>
@@ -305,7 +307,6 @@ function renderDevVideos(){ var el=document.getElementById('devVideosList'); if(
 function renderAdminVideos(){ var el=document.getElementById('adminVideosList'); if(!el) return; if(!pfVideos.length){ el.innerHTML='<p style="color:#aaa">ماكو فيديوهات</p>'; return; } el.innerHTML=pfVideos.map(function(v){ return '<div class="video-card"><b>'+v.title+'</b> - '+formatVideoDuration(v.duration)+' - '+fmtDate(v.createdAt)+'<video controls playsinline preload="metadata" style="margin-top:8px"><source src="'+(v.url||v.src)+'"></video><button class="btn" style="background:#ff4444" onclick="adminDeleteVideo(\''+v.id+'\')">🗑️ حذف الفيديو</button></div>'; }).join(''); }
 async function adminDeleteVideo(id){ if(!requireAdmin()) return; if(!confirm('تحذف هذا الفيديو؟')) return; var v=pfVideos.find(function(x){ return x.id===id; }); try{ if(db&&v&&v._docId) await db.collection("videos").doc(v._docId).delete(); if(storage&&v&&v.storagePath){ try{ await storage.ref(v.storagePath).delete(); }catch(e){} } }catch(e){ alert(e.message); return; } pfVideos=pfVideos.filter(function(x){ return x.id!==id; }); renderAdminVideos(); renderDevVideos(); addLog('🗑️','انحذف فيديو','🎬 '+(v?v.title:''),{isGlobal:true}); alert('تم حذف الفيديو ✅'); }
 
-// ===== رفع مزدوج - اذا فشل Firebase يرفع على Catbox تلقائياً =====
 async function uploadToCatbox(file, onProgress){
   var fd=new FormData(); fd.append('reqtype','fileupload'); fd.append('fileToUpload',file);
   return new Promise(function(resolve,reject){
@@ -340,14 +341,12 @@ async function adminUploadVideo(){
     var snap=await ref.put(file, {contentType: file.type || 'video/mp4'});
     downloadURL=await snap.ref.getDownloadURL(); storagePath=path; usedMethod='Firebase';
   }catch(e1){
-    console.log('Firebase failed, trying Catbox:', e1);
-    if(info) info.innerText='⚠️ Firebase ما رفع (Storage مو متفعل) - جاري الرفع على السيرفر البديل...';
+    if(info) info.innerText='⚠️ Firebase ما رفع - جاري الرفع على السيرفر البديل...';
     if(status) status.innerText='📤 جاري الرفع (2/2) - سيرفر بديل... لا تسكر الصفحة';
     try{
       downloadURL=await uploadToCatbox(file, function(pct){ if(info) info.innerText='⏳ جاري الرفع على السيرفر البديل... '+pct+'%'; if(status) status.innerText='📤 جاري الرفع... '+pct+'%'; });
       storagePath=''; usedMethod='Catbox';
     }catch(e2){
-      console.log('Catbox failed:', e2);
       var msg='❌ فشل الرفع بالطريقتين:\nFirebase: '+(e1.message||e1.code||e1)+'\nالبديل: '+(e2.message||e2);
       if(info) info.innerText=msg; if(status) status.innerText=msg; alert(msg);
       if(btn){ btn.disabled=false; btn.innerText='📤 رفع ونشر الفيديو - يطلع عند الكل'; }
@@ -376,7 +375,7 @@ document.addEventListener('change',function(e){
     if(pv){ pv.innerHTML=''; pv.appendChild(tv); tv.src=url; }
   }
 });
-
+  <script>
 var repairFilter='الكل'; var repClockTimer=null;
 function updateRepAutoTime(){ var el=document.getElementById('repAutoTime'); if(!el) return; el.innerHTML='🕒 الوقت تلقائي: '+fmtTimeOnly(Date.now())+'<br>📅 التاريخ تلقائي: '+fmtDate(Date.now()); }
 function openRepair(){ if(!appSettings.repair&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('repairView').classList.remove('hidden'); updateRepAutoTime(); if(repClockTimer) clearInterval(repClockTimer); repClockTimer=setInterval(updateRepAutoTime,1000); renderRepairs(); window.scrollTo(0,0); }
@@ -453,7 +452,6 @@ async function deleteRepair(idx){
   addLog('🗑️','انحذف جهاز صيانة','👤 '+r.customer+' - 📱 '+r.device,{owner:r.owner||currentUser.user,targetUser:r.owner});
   renderRepairs();
 }
-
 function openAdmin(){
   if(!requireAdmin()) return;
   hideAllViews(); document.getElementById('adminView').classList.remove('hidden');
@@ -542,7 +540,6 @@ async function adminClearRepairs(){
   if(!db){ repairs=[]; renderRepairs(); return; }
   try{ var snap=await db.collection("repairs").get(); for(var d of snap.docs){ await db.collection("repairs").doc(d.id).delete(); } repairs=[]; renderRepairs(); addLog('🗑️','انحذفت كل اجهزة الصيانة','تم المسح',{isGlobal:true}); alert('تم المسح'); }catch(e){ alert(e.message); }
 }
-
 var unlockBrandsData={Samsung:["Galaxy A12 (SM-A125F)","Galaxy A14 (SM-A145F)","Galaxy A22 (SM-A225F)","Galaxy A32 (SM-A325F)"],Xiaomi:["Redmi 10C","Redmi 12","Redmi Note 11","Poco X3"],Infinix:["Hot 30","Hot 30i","Note 30"],Tecno:["Spark 10","Spark 10C","Camon 20"],Realme:["C55","C53","Note 50"],Oppo:["A57","A77","A17"],Huawei:["Nova Y70","Nova 9 SE"],iPhone:["iPhone 11","iPhone XR","iPhone 12"]};
 var unlockBrand='Samsung',unlockMode='Download',unlockOp='Remove FRP',unlockModelName='Galaxy A12 (SM-A125F)';
 var unlockOpsData={Samsung:["Remove FRP","Remove KG Lock","Remove MDM","Factory Reset","Remove Screen Lock"],Xiaomi:["Remove FRP","Remove Mi Account","Factory Reset"],Infinix:["Remove FRP","Factory Reset","Remove Demo"],Tecno:["Remove FRP","Factory Reset"],Realme:["Remove FRP","Factory Reset"],Oppo:["Remove FRP","Factory Reset"],Huawei:["Remove FRP","Factory Reset"],iPhone:["Bypass iCloud","Check iCloud"]};
@@ -573,7 +570,6 @@ function startUnlock(){
   },400);
 }
 function stopUnlock(){ if(unlockTimer){ clearInterval(unlockTimer); unlockTimer=null; document.getElementById('unlockStatus').innerText='تم الايقاف'; } }
-
 var borneoData={
 "Samsung A12":{img:"board-a12.jpg",comps:[{name:"CPU MT6765",x:38,y:28,w:22,h:18,desc:"المعالج الرئيسي",schematic:"CPU - 1.8GHz Octa",ways:["CPU -> RAM - خط الذاكرة","CPU -> UFS - خط التخزين"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن والطاقة",schematic:"Charging IC - 5V",ways:["قاعدة الشحن -> IC الشحن -> البطارية"]},{name:"كونكتر الشاشة",x:12,y:42,w:18,h:10,desc:"كونكتر الشاشة",schematic:"LCD Connector",ways:["الشاشة -> الكونكتر -> CPU"]},{name:"البطارية",x:45,y:75,w:20,h:14,desc:"كونكتر البطارية",schematic:"Battery Connector",ways:["البطارية -> IC الطاقة"]}]},
 "Samsung A14":{img:"board-a12.jpg",comps:[{name:"CPU",x:38,y:28,w:22,h:18,desc:"المعالج",schematic:"CPU",ways:["CPU -> RAM"]},{name:"IC الشحن",x:65,y:55,w:16,h:14,desc:"ايسي الشحن",schematic:"Charging IC",ways:["الشحن -> البطارية"]}]}
@@ -605,11 +601,9 @@ function renderBorneo(){
     document.getElementById('waysBorneo').innerHTML='';
   }
 }
-
 function openLive(){ if(!appSettings.live&&!isAdmin()){ alert("هذا القسم مغلق"); return; } hideAllViews(); document.getElementById('liveView').classList.remove('hidden'); window.scrollTo(0,0); }
 function openLivePlatform(p){ var urls={tiktok:'https://www.tiktok.com/@phoneflex',facebook:'https://www.facebook.com/phoneflex',youtube:'https://www.youtube.com/@phoneflex'}; window.open(urls[p]); }
 function setLiveLink(){ var link=document.getElementById('liveLinkInput').value.trim(); if(!link){ alert('الصق الرابط'); return; } document.getElementById('liveFrameWrap').innerHTML='<iframe src="'+link+'" style="width:100%;height:300px;border:none" allowfullscreen></iframe>'; }
-
 document.addEventListener('DOMContentLoaded',function(){ checkLogin(); if(document.getElementById('shopPreviewLogo')) document.getElementById('shopPreviewLogo').innerHTML=shopLogoHTML('صيانة سيد عباس',52); });
 window.addEventListener('load',function(){ if(!currentUser) showLogin(); });
 </script>
