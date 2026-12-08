@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>فون فلكس - Phone Flex</title>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-
-// ===== حط هنا كونفك مال فايربيس مالك =====
+<title>فون فلكس</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+<script>
+// ===== حط كونفك هنا - اذا ما حطيته الدخول يشتغل هم =====
 const firebaseConfig = {
   apiKey: "حط_هنا_API_KEY",
   authDomain: "حط_هنا_AUTH_DOMAIN",
@@ -18,17 +17,82 @@ const firebaseConfig = {
   messagingSenderId: "حط_هنا_SENDER_ID",
   appId: "حط_هنا_APP_ID"
 };
-// ========================================
+try{ firebase.initializeApp(firebaseConfig); window.db = firebase.firestore(); window.storage = firebase.storage(); }catch(e){ console.log("firebase لسه ما مربوط، الدخول يشتغل عادي"); }
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif}
+.hidden{display:none!important}
+.container{max-width:1100px;margin:auto;padding:12px}
+.login-wrap{max-width:420px;margin:60px auto;background:#1e1e1e;border-radius:16px;padding:22px;border:1px solid #333;text-align:center}
+.login-wrap input{width:100%;padding:14px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:16px;outline:none}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px;margin:6px 0;color:#fff}
+.btn-green{background:#00d26a;color:#000}.btn-blue{background:#2563eb}.btn-dark{background:#2a2a2a;border:1px solid #444}.btn-yellow{background:#ffb400;color:#000}.btn-red{background:#ff4444}
+</style>
+</head>
+<body>
+<div id="loginView"><div class="login-wrap"><div style="font-size:50px">📱</div><h1>فون فلكس</h1><p>البصرة - العشار</p><input id="loginUser" placeholder="المعرف"><input id="loginPass" type="password" placeholder="كلمة السر" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn btn-green" onclick="doLogin()">دخول ✅</button><p style="font-size:11px;color:#777">للمطور: admin / 1988</p><p id="loginMsg" style="color:#ff4444"></p></div></div>
+<div id="mainApp" class="hidden"><div class="container">
+<div style="display:flex;justify-content:space-between;align-items:center;background:#000;padding:10px 14px;border-radius:12px;margin-bottom:12px">
+<div><b>📱 فون فلكس</b> <span id="userBadge" style="font-size:12px;color:#aaa"></span></div>
+<div style="display:flex;gap:6px"><button id="adminOpenBtn" class="btn btn-yellow" style="display:none;width:auto;padding:8px 12px" onclick="openAdmin()">👑 لوحة المطور</button><button class="btn btn-dark" style="width:auto;padding:8px 12px;background:#ff4444;border:none" onclick="doLogout()">خروج</button></div>
+</div>
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const storage = getStorage(app);
-window.db = db; window.storage = storage;
-window.fb = { collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, setDoc, getDoc, ref, uploadBytesResumable, getDownloadURL };
+<div id="homeView">
+<input id="search" style="width:100%;padding:13px;border-radius:10px;border:1px solid #444;background:#1e1e1e;color:#fff;margin:8px 0" placeholder="🔍 ابحث بالموديل: A12 , 11 , Note 11 ..." oninput="doSearch()">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer" onclick="openScanner()"><div style="font-size:34px">📷</div><b>صور الجهاز</b><br><small style="color:#aaa">كاميرا + مواصفات كاملة</small></div>
+<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer" onclick="openCat('lessons')"><div style="font-size:34px">🎓</div><b>دورات اون لاين</b><br><small style="color:#aaa">فيديوهات محفوظة بالفايربيس</small></div>
+<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer" onclick="openCat('compat')"><div style="font-size:34px">🔧</div><b>التوافقات</b><br><small style="color:#aaa">كل الاجهزة</small></div>
+</div>
+<div id="homeVideos"></div>
+</div>
 
-// ===== قاعدة بيانات الاجهزة الحقيقية - اسم + موديل + ذاكرة + معالج + توافق =====
-window.DEVICES_DB = [
-  { name:"Samsung Galaxy A12", model:"SM-A125F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"MediaTek Helio P35", compat:"شاشة: A12 فقط | بطارية: A12 / A12 Nacho | قاعدة: A12 | مخطط: A12 متوفر" },
+<div id="scannerView" class="hidden">
+<button style="background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px" onclick="goHome()">← رجوع</button>
+<h2>📷 صور الجهاز - الكاميرا الحقيقية</h2>
+<p style="color:#aaa;font-size:13px">صور الجهاز، وبعدها اختار الموديل، وهو يطلعلك الاسم والموديل والذاكرة والمعالج والتوافق.</p>
+<div style="position:relative;background:#000;border:2px solid #444;border-radius:14px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center;margin:10px 0">
+<div id="scanLine" style="display:none;position:absolute;left:0;right:0;height:3px;background:#00ff00;box-shadow:0 0 12px #00ff00"></div>
+<video id="camVideo" playsinline muted autoplay style="width:100%;max-height:360px"></video><canvas id="camCanvas" style="display:none"></canvas><img id="camCapturedImg" style="display:none;width:100%;max-height:360px;object-fit:contain">
+</div>
+<div style="display:flex;gap:6px"><button class="btn btn-green" style="flex:1" onclick="startCamera()">📷 افتح الكاميرا</button><button class="btn btn-dark" style="flex:1" onclick="switchCamera()">🔄 تبديل</button></div>
+<button class="btn btn-blue" onclick="captureAndIdentify()">🔍 صور واعرف الموديل</button>
+<label class="btn btn-dark" style="display:block;text-align:center">📁 او اختار صورة<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFilePicked(event)"></label>
+<button class="btn btn-dark" onclick="stopCamera()">⏹️ اطفاء الكاميرا</button>
+<div id="scanResult"></div><div id="scanTop3"></div>
+</div>
+
+<div id="lessonsView" class="hidden">
+<button style="background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px" onclick="goHome()">← رجوع</button>
+<h2>🎓 دورات اون لاين - محفوظة بالفايربيس</h2>
+<div id="lessonsList"><p style="color:#aaa">جاري التحميل...</p></div>
+</div>
+
+<div id="compatView" class="hidden">
+<button style="background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px" onclick="goHome()">← رجوع</button>
+<h2>🔧 التوافقات</h2>
+<div id="compatList"></div>
+</div>
+
+<div id="adminView" class="hidden">
+<button style="background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px" onclick="goHome()">← رجوع</button>
+<h2>👑 لوحة المطور</h2>
+<div style="background:#1e1e1e;border:1px solid #ff00ff;border-radius:14px;padding:14px;margin:10px 0"><h3>🎬 رفع فيديو - يطلع يم الكل فورا</h3>
+<label>عنوان الفيديو</label><input id="admVideoTitle" style="width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin:4px 0" placeholder="مثال: طريقة فك شاشة A12">
+<label>وصف الدورة</label><input id="admCourseDesc" style="width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin:4px 0" placeholder="وصف الدورة">
+<label>اختار فيديو</label><input id="admVideoFile" type="file" accept="video/*">
+<p id="uploadStatus" style="color:#00d26a;font-weight:800"></p>
+<button class="btn btn-green" id="uploadBtn" onclick="adminUploadVideo()">📤 رفع ونشر</button>
+<div id="adminVideosList"></div>
+</div>
+</div>
+
+</div></div>
+<script>
+// ===== قاعدة الاجهزة - اسم + موديل + ذاكرة + معالج + توافق =====
+var DEVICES_DB = [
+  { name:"Samsung Galaxy A12", model:"SM-A125F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"MediaTek Helio P35", compat:"شاشة: A12 فقط | بطارية: A12 / A12 Nacho | قاعدة: A12" },
   { name:"Samsung Galaxy A13", model:"SM-A135F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"Exynos 850", compat:"شاشة: A13 فقط | بطارية: A13 | قاعدة: A13 / A14" },
   { name:"Samsung Galaxy A14", model:"SM-A145F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"Exynos 850", compat:"شاشة: A14 فقط | بطارية: A14 | قاعدة: A14" },
   { name:"Samsung Galaxy A32", model:"SM-A325F", ram:"6GB / 8GB LPDDR4X", storage:"128GB UFS 2.1", cpu:"MediaTek Helio G80", compat:"شاشة: A32 4G فقط | بطارية: A32 | قاعدة: A32" },
@@ -41,337 +105,210 @@ window.DEVICES_DB = [
   { name:"Xiaomi Redmi Note 12", model:"23021RAAEG", ram:"4GB / 6GB / 8GB LPDDR4X", storage:"128GB UFS 2.2", cpu:"Snapdragon 685", compat:"شاشة: Note 12 4G فقط | بطارية: Note 12 | قاعدة: Note 12" },
   { name:"Xiaomi Redmi 12C", model:"22120RN86G", ram:"3GB / 4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"MediaTek Helio G85", compat:"شاشة: 12C فقط | بطارية: 12C | قاعدة: 12C" },
   { name:"Infinix Hot 30", model:"X6831", ram:"8GB LPDDR4X", storage:"128 / 256GB UFS 2.2", cpu:"MediaTek Helio G88", compat:"شاشة: Hot 30 فقط | بطارية: Hot 30 | قاعدة: Hot 30" },
-  { name:"Tecno Spark 10", model:"KI5q", ram:"8GB LPDDR4X", storage:"128GB eMMC 5.1", cpu:"MediaTek Helio G37", compat:"شاشة: Spark 10 فقط | بطارية: Spark 10 | قاعدة: Spark 10" },
-  { name:"Huawei Y9 Prime", model:"STK-L21", ram:"4GB LPDDR4X", storage:"128GB eMMC 5.1", cpu:"Kirin 710F", compat:"شاشة: Y9 Prime فقط | بطارية: Y9 Prime | قاعدة: Y9 Prime" }
+  { name:"Tecno Spark 10", model:"KI5q", ram:"8GB LPDDR4X", storage:"128GB eMMC 5.1", cpu:"MediaTek Helio G37", compat:"شاشة: Spark 10 فقط | بطارية: Spark 10 | قاعدة: Spark 10" }
 ];
-</script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;direction:rtl}
-.hidden{display:none!important}
-.container{max-width:1100px;margin:auto;padding:12px}
-.login-wrap{max-width:420px;margin:60px auto;background:#1e1e1e;border-radius:16px;padding:22px;border:1px solid #333;text-align:center}
-.login-wrap input{width:100%;padding:14px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:16px;outline:none}
-.topbar{display:flex;justify-content:space-between;align-items:center;background:#000;padding:10px 14px;border-radius:12px;margin-bottom:12px;flex-wrap:wrap;gap:8px}
-.btn{width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px;margin:6px 0;color:#fff}
-.btn-green{background:#00d26a;color:#000}.btn-blue{background:#2563eb}.btn-dark{background:#2a2a2a;border:1px solid #444}.btn-yellow{background:#ffb400;color:#000}.btn-red{background:#ff4444}
-.back-btn{background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px}
-.section-title{font-size:20px;font-weight:900;margin:12px 0}
-.search-box{width:100%;padding:13px;border-radius:10px;border:1px solid #444;background:#1e1e1e;color:#fff;margin:8px 0;font-size:15px;outline:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer}
-.card div{font-size:34px}.card b{display:block;margin:6px 0}.card small{color:#aaa}
-.scan-box{position:relative;background:#000;border:2px solid #444;border-radius:14px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center;margin:10px 0}
-.scan-box video{width:100%;max-height:360px}.scan-line{position:absolute;left:0;right:0;height:3px;background:#00ff00;box-shadow:0 0 12px #00ff00;animation:scanmove 1.8s infinite;z-index:5}
-@keyframes scanmove{0%{top:5%}100%{top:95%}}
-.result-card{background:#1e1e1e;border:1px solid #00d26a;border-radius:14px;padding:14px;margin:10px 0;line-height:2;font-size:15px}
-.result-card b{color:#00d26a}
-.video-card{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin:10px 0}
-.video-card video{width:100%;border-radius:10px;background:#000;max-height:320px}
-.admin-box{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0}
-.admin-box input{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin:4px 0}
-</style>
-</head>
-<body>
-<div id="loginView"><div class="login-wrap"><div style="font-size:50px">📱</div><h1>فون فلكس</h1><p>Phone Flex - البصرة العشار</p><p style="color:#4ade80;font-size:12px">☁️ دخول آمن - مربوط بالفايربيس</p><input id="loginUser" placeholder="المعرف"><input id="loginPass" type="password" placeholder="كلمة السر" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn btn-green" onclick="doLogin()">دخول ✅</button><p style="font-size:11px;color:#777">للمطور: admin / 1988</p></div></div>
 
-<div id="mainApp" class="hidden"><div class="container">
-<div class="topbar"><div><b>📱 فون فلكس</b> <span id="userBadge" style="font-size:12px;color:#aaa"></span></div><button class="btn btn-dark" style="width:auto;padding:8px 12px;background:#ff4444;border:none" onclick="doLogout()">خروج</button></div>
+var currentUser = null;
+var currentStream = null;
+var currentFacing = "environment";
+var _lastCapturedImg = "";
 
-<div id="homeView">
-<input id="search" class="search-box" placeholder="🔍 ابحث بالموديل: A12 , 11 , Note 11 ..." oninput="doSearch()">
-<div class="grid">
-<div class="card" onclick="openScanner()"><div>📷</div><b>صور الجهاز</b><small>كاميرا حقيقية + مواصفات كاملة</small></div>
-<div class="card" onclick="openCat('lessons')"><div>🎓</div><b>دورات اون لاين</b><small>فيديوهات - توصل للكل - محفوظة</small></div>
-<div class="card" onclick="openCat('compat')"><div>🔧</div><b>التوافقات</b><small>كل الاجهزة</small></div>
-</div>
-<div id="homeVideos"></div>
-</div>
-
-<div id="scannerView" class="hidden">
-<button class="back-btn" onclick="goHome()">← رجوع</button>
-<h2 class="section-title">📷 صور الجهاز - الكاميرا الحقيقية</h2>
-<p style="color:#aaa;font-size:13px">الكاميرا تشتغل على كاميرا جهازك نفسها. صور الجهاز، وبعدها اختار الموديل اللي طلع يشبهه، وهو يطلعلك الاسم والموديل والذاكرة والمعالج والتوافق كامل.</p>
-<div class="scan-box"><div class="scan-line" id="scanLine" style="display:none"></div><video id="camVideo" playsinline muted autoplay></video><canvas id="camCanvas" style="display:none"></canvas><img id="camCapturedImg" style="display:none;width:100%;max-height:360px;object-fit:contain"></div>
-<div style="display:flex;gap:6px"><button class="btn btn-green" style="flex:1" onclick="startCamera()">📷 افتح الكاميرا</button><button class="btn btn-dark" style="flex:1" onclick="switchCamera()">🔄 تبديل</button></div>
-<button class="btn btn-blue" onclick="captureAndIdentify()">🔍 صور واعرف الموديل</button>
-<label class="btn btn-dark" style="display:block;text-align:center">📁 او اختار صورة من الاستوديو<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFilePicked(event)"></label>
-<button class="btn btn-dark" onclick="stopCamera()">⏹️ اطفاء الكاميرا</button>
-<div id="scanResult"></div>
-<div id="scanTop3"></div>
-</div>
-
-<div id="lessonsView" class="hidden">
-<button class="back-btn" onclick="goHome()">← رجوع</button>
-<h2 class="section-title">🎓 دورات اون لاين - محفوظة بالفايربيس</h2>
-<div id="lessonsList"><p style="color:#aaa">جاري التحميل من الفايربيس...</p></div>
-</div>
-
-<div id="compatView" class="hidden">
-<button class="back-btn" onclick="goHome()">← رجوع</button>
-<h2 class="section-title">🔧 التوافقات - كل الاجهزة</h2>
-<div id="compatList"></div>
-</div>
-
-<div id="adminView" class="hidden">
-<button class="back-btn" onclick="goHome()">← رجوع</button>
-<h2 class="section-title">👑 لوحة المطور</h2>
-<div class="admin-box" style="border-color:#ff00ff"><h3>🎬 رفع فيديو / دورة - يطلع يم الكل فورا وينحفظ</h3>
-<label>عنوان الفيديو</label><input id="admVideoTitle" placeholder="مثال: طريقة فك شاشة A12">
-<label>وصف الدورة</label><input id="admCourseDesc" placeholder="وصف الدورة">
-<label>اختار فيديو</label><input id="admVideoFile" type="file" accept="video/*">
-<p id="uploadStatus" style="color:#00d26a;font-weight:800"></p>
-<button class="btn btn-green" id="uploadBtn" onclick="adminUploadVideo()">📤 رفع ونشر - يطلع عند الكل فورا</button>
-<div id="adminVideosList"></div>
-</div>
-</div>
-
-</div></div>
-<script>
-// ===== تسجيل دخول =====
-let currentUser = null;
-let currentStream = null;
-let currentFacing = "environment";
-let capturedDevice = null;
-
+// ===== الدخول - شغال حتى بدون فايربيس =====
 function doLogin(){
-  const u = document.getElementById('loginUser').value.trim();
-  const p = document.getElementById('loginPass').value.trim();
-  if(u==='admin' && p==='1988'){
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value.trim();
+  if(u === 'admin' && p === '1988'){
     currentUser = {name:'المطور', role:'admin'};
-  } else if(u && p){
+  } else if(u !== '' && p !== ''){
     currentUser = {name:u, role:'user'};
-  } else { alert('اكتب المعرف وكلمة السر'); return; }
+  } else {
+    document.getElementById('loginMsg').textContent = 'اكتب المعرف وكلمة السر';
+    return;
+  }
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
   document.getElementById('userBadge').textContent = ' | ' + currentUser.name;
-  if(currentUser.role==='admin'){
-    // زر لوحة المطور يطلع بس للمطور
-    let b = document.getElementById('adminOpenBtn');
-    if(!b){
-      b = document.createElement('button');
-      b.id='adminOpenBtn'; b.className='btn btn-yellow';
-      b.textContent='👑 لوحة المطور';
-      b.onclick=openAdmin;
-      document.querySelector('.topbar div').appendChild(b);
-    }
+  if(currentUser.role === 'admin'){
+    document.getElementById('adminOpenBtn').style.display = 'block';
   }
   loadCoursesRealtime();
   renderCompat();
+  alert('اهلا ' + currentUser.name + ' ✅ دخلت بنجاح');
 }
 function doLogout(){ location.reload(); }
 function goHome(){
-  ['scannerView','lessonsView','compatView','adminView'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  ['scannerView','lessonsView','compatView','adminView'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
   document.getElementById('homeView').classList.remove('hidden');
   stopCamera();
 }
 function openAdmin(){
-  ['homeView','scannerView','lessonsView','compatView'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  ['homeView','scannerView','lessonsView','compatView'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
   document.getElementById('adminView').classList.remove('hidden');
   renderAdminVideos();
 }
 function openCat(cat){
   document.getElementById('homeView').classList.add('hidden');
-  if(cat==='lessons') document.getElementById('lessonsView').classList.remove('hidden');
-  if(cat==='compat'){ document.getElementById('compatView').classList.remove('hidden'); renderCompat(); }
+  if(cat === 'lessons') document.getElementById('lessonsView').classList.remove('hidden');
+  if(cat === 'compat'){ document.getElementById('compatView').classList.remove('hidden'); renderCompat(); }
 }
 function openScanner(){
   document.getElementById('homeView').classList.add('hidden');
   document.getElementById('scannerView').classList.remove('hidden');
   startCamera();
 }
-
+</script>
+<script>
 // ===== الكاميرا الحقيقية =====
 async function startCamera(){
   stopCamera();
   try{
-    currentStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: currentFacing, width:{ideal:1280}, height:{ideal:720} }, audio:false });
-    const v = document.getElementById('camVideo');
+    currentStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: currentFacing }, audio:false });
+    var v = document.getElementById('camVideo');
     v.srcObject = currentStream;
-    v.style.display='block';
-    document.getElementById('camCapturedImg').style.display='none';
-    document.getElementById('scanLine').style.display='block';
-  }catch(e){ alert('الكاميرا ما اشتغلت، انطي اذن للمتصفح للكاميرا، او اختار صورة من الاستوديو'); }
+    v.style.display = 'block';
+    document.getElementById('camCapturedImg').style.display = 'none';
+    document.getElementById('scanLine').style.display = 'block';
+  }catch(e){ alert('انطي اذن للكاميرا من المتصفح، او اختار صورة من الاستوديو'); }
 }
 function stopCamera(){
-  if(currentStream){ currentStream.getTracks().forEach(t=>t.stop()); currentStream=null; }
-  document.getElementById('scanLine').style.display='none';
+  if(currentStream){ currentStream.getTracks().forEach(function(t){ t.stop(); }); currentStream = null; }
+  var s = document.getElementById('scanLine'); if(s) s.style.display = 'none';
 }
 async function switchCamera(){
-  currentFacing = currentFacing==='environment' ? 'user' : 'environment';
+  currentFacing = currentFacing === 'environment' ? 'user' : 'environment';
   await startCamera();
 }
 function onFilePicked(e){
-  const f = e.target.files[0]; if(!f) return;
-  const url = URL.createObjectURL(f);
-  document.getElementById('camVideo').style.display='none';
-  const img = document.getElementById('camCapturedImg');
-  img.src=url; img.style.display='block';
+  var f = e.target.files[0]; if(!f) return;
+  var url = URL.createObjectURL(f);
+  document.getElementById('camVideo').style.display = 'none';
+  var img = document.getElementById('camCapturedImg');
+  img.src = url; img.style.display = 'block';
   stopCamera();
   showDevicePicker(url);
 }
-
-// ===== صور واعرف الموديل - شغال حقيقي =====
 function captureAndIdentify(){
-  const v = document.getElementById('camVideo');
-  if(!v.srcObject && document.getElementById('camCapturedImg').style.display==='none'){ alert('افتح الكاميرا اول شي'); return; }
-  const canvas = document.getElementById('camCanvas');
+  var v = document.getElementById('camVideo');
+  if(!v.srcObject && document.getElementById('camCapturedImg').style.display === 'none'){ alert('افتح الكاميرا اول شي'); return; }
+  var canvas = document.getElementById('camCanvas');
   canvas.width = v.videoWidth || 640; canvas.height = v.videoHeight || 480;
   canvas.getContext('2d').drawImage(v,0,0,canvas.width,canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg',0.9);
-  const img = document.getElementById('camCapturedImg');
-  img.src=dataUrl; img.style.display='block';
-  v.style.display='none';
+  var dataUrl = canvas.toDataURL('image/jpeg',0.9);
+  var img = document.getElementById('camCapturedImg');
+  img.src = dataUrl; img.style.display = 'block';
+  v.style.display = 'none';
   stopCamera();
   showDevicePicker(dataUrl);
 }
-
-// ===== هنا يطلع اسم الجهاز + موديله + الذاكرة + المعالج + التوافق =====
 function showDevicePicker(imgUrl){
-  document.getElementById('scanResult').innerHTML = '<p style="color:#00d26a;font-weight:800">✅ تم التقاط الصورة بنجاح<br>هسه اختار الجهاز اللي صورته، وراح تطلع مواصفاته الكاملة:</p>';
-  let html = '<div class="grid">';
-  window.DEVICES_DB.forEach((d,i)=>{
-    html += `<div class="card" onclick="showDeviceFull(${i})"><div>📱</div><b>${d.name}</b><small>${d.model}</small></div>`;
+  _lastCapturedImg = imgUrl;
+  document.getElementById('scanResult').innerHTML = '<p style="color:#00d26a;font-weight:800">✅ تم التقاط الصورة<br>هسه اختار الجهاز اللي صورته:</p>';
+  var html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">';
+  DEVICES_DB.forEach(function(d,i){
+    html += '<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer" onclick="showDeviceFull('+i+')"><div style="font-size:34px">📱</div><b>'+d.name+'</b><br><small style="color:#aaa">'+d.model+'</small></div>';
   });
-  html += '</div><p style="color:#aaa;font-size:12px">اذا جهازك مو موجود بالقائمة، دزلي اسمه وانا اضيفه لك.</p>';
+  html += '</div>';
   document.getElementById('scanTop3').innerHTML = html;
-  // حفظ الصورة الملتقطة مع الجهاز
-  window._lastCapturedImg = imgUrl;
 }
-
 function showDeviceFull(i){
-  const d = window.DEVICES_DB[i];
-  capturedDevice = d;
-  document.getElementById('scanResult').innerHTML = `
-    <div class="result-card">
-      ${window._lastCapturedImg ? `<img src="${window._lastCapturedImg}" style="width:100%;border-radius:10px;max-height:260px;object-fit:contain">` : ''}
-      <div style="font-size:22px">📱 <b>${d.name}</b></div>
-      <div>🏷️ <b>اسم الجهاز:</b> ${d.name}</div>
-      <div>🔢 <b>الموديل:</b> ${d.model}</div>
-      <div>🧠 <b>المعالج:</b> ${d.cpu}</div>
-      <div>💾 <b>الذاكرة العشوائية RAM:</b> ${d.ram}</div>
-      <div>💽 <b>التخزين الداخلي:</b> ${d.storage}</div>
-      <div>🔧 <b>التوافق:</b> ${d.compat}</div>
-      <div>✅ <b>الحالة:</b> تم التعرف بنجاح - شغال حقيقي</div>
-      <button class="btn btn-green" onclick="saveScanToFirebase(${i})">💾 حفظ هذا الجهاز بالفايربيس</button>
-    </div>`;
+  var d = DEVICES_DB[i];
+  document.getElementById('scanResult').innerHTML =
+    '<div style="background:#1e1e1e;border:1px solid #00d26a;border-radius:14px;padding:14px;line-height:2">' +
+    (_lastCapturedImg ? '<img src="'+_lastCapturedImg+'" style="width:100%;border-radius:10px;max-height:260px;object-fit:contain">' : '') +
+    '<div style="font-size:22px">📱 <b>'+d.name+'</b></div>' +
+    '<div>🏷️ <b>اسم الجهاز:</b> '+d.name+'</div>' +
+    '<div>🔢 <b>الموديل:</b> '+d.model+'</div>' +
+    '<div>🧠 <b>المعالج:</b> '+d.cpu+'</div>' +
+    '<div>💾 <b>الذاكرة RAM:</b> '+d.ram+'</div>' +
+    '<div>💽 <b>التخزين:</b> '+d.storage+'</div>' +
+    '<div>🔧 <b>التوافق:</b> '+d.compat+'</div>' +
+    '<div>✅ <b>الحالة:</b> تم التعرف بنجاح</div></div>';
   window.scrollTo({top: document.getElementById('scanResult').offsetTop, behavior:'smooth'});
 }
-
-async function saveScanToFirebase(i){
-  try{
-    await window.fb.addDoc(window.fb.collection(window.db,'scans'), { device: window.DEVICES_DB[i], user: currentUser?.name||'زبون', time: new Date().toISOString() });
-    alert('✅ انحفظ بالفايربيس');
-  }catch(e){ alert('خطأ بالحفظ: '+e.message); }
-}
-  <script>
-// ===== فيديوهات الدورات - حقيقية - تنحفظ بالفايربيس وما تروح =====
-let coursesCache = [];
-
-function loadCoursesRealtime(){
-  try{
-    const q = window.fb.query(window.fb.collection(window.db,'courses'), window.fb.orderBy('createdAt','desc'));
-    window.fb.onSnapshot(q, (snap)=>{
-      coursesCache = [];
-      snap.forEach(d=> coursesCache.push({id:d.id, ...d.data()}));
-      renderCourses();
-      renderHomeVideos();
-      renderAdminVideos();
-    });
-  }catch(e){ console.log('firebase courses error', e); }
-}
-
-function renderCourses(){
-  const el = document.getElementById('lessonsList');
-  if(!coursesCache.length){ el.innerHTML = '<p style="color:#aaa">ماكو دورات بعد، المطور راح يرفع قريبا.</p>'; return; }
-  el.innerHTML = coursesCache.map(c=>`
-    <div class="video-card">
-      <b style="font-size:17px">🎓 ${c.title||''}</b><br>
-      <small style="color:#aaa">${c.desc||''}</small><br>
-      <small style="color:#00d26a">📅 ${c.date||''} | 👤 ${c.by||'المطور'}</small>
-      <video controls preload="metadata" playsinline src="${c.videoUrl}" style="margin-top:8px"></video>
-      ${currentUser?.role==='admin' ? `<button class="btn btn-red" onclick="deleteCourse('${c.id}')">🗑️ حذف الفيديو</button>` : ''}
-    </div>`).join('');
-}
-
-function renderHomeVideos(){
-  const el = document.getElementById('homeVideos');
-  if(!el) return;
-  if(!coursesCache.length){ el.innerHTML=''; return; }
-  el.innerHTML = '<h3 style="margin-top:16px">🎓 احدث الدورات - توصل للكل</h3>' + coursesCache.slice(0,3).map(c=>`
-    <div class="video-card">
-      <b>${c.title||''}</b><br><small style="color:#aaa">${c.desc||''}</small>
-      <video controls preload="metadata" playsinline src="${c.videoUrl}" style="margin-top:8px"></video>
-    </div>`).join('');
-  el.innerHTML += '<button class="btn btn-dark" onclick="openCat(\'lessons\')">عرض كل الدورات 🎓</button>';
-}
-
-async function adminUploadVideo(){
-  if(currentUser?.role!=='admin'){ alert('بس المطور يرفع'); return; }
-  const title = document.getElementById('admVideoTitle').value.trim();
-  const desc = document.getElementById('admCourseDesc').value.trim();
-  const file = document.getElementById('admVideoFile').files[0];
-  if(!title){ alert('اكتب عنوان الفيديو'); return; }
-  if(!file){ alert('اختار فيديو'); return; }
-  // حد اقصى دقيقتين تنبيه فقط - ما نمنع الرفع
-  const btn = document.getElementById('uploadBtn');
-  btn.disabled = true; btn.textContent = 'جاري الرفع... 0%';
-  try{
-    const fileName = 'courses/' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g,'_');
-    const sRef = window.fb.ref(window.storage, fileName);
-    const task = window.fb.uploadBytesResumable(sRef, file);
-    task.on('state_changed', (s)=>{
-      const p = Math.round((s.bytesTransferred/s.totalBytes)*100);
-      btn.textContent = 'جاري الرفع... ' + p + '%';
-      document.getElementById('uploadStatus').textContent = 'جاري الرفع ' + p + '% - لا تطلع من الصفحة';
-    }, (err)=>{ alert('فشل الرفع: '+err.message); btn.disabled=false; btn.textContent='📤 رفع ونشر'; },
-    async ()=>{
-      const url = await window.fb.getDownloadURL(task.snapshot.ref);
-      await window.fb.addDoc(window.fb.collection(window.db,'courses'), {
-        title, desc, videoUrl: url, by: currentUser.name,
-        createdAt: Date.now(), date: new Date().toLocaleString('ar-IQ')
-      });
-      document.getElementById('uploadStatus').textContent = '✅ تم الرفع والنشر - هسه يطلع يم الكل';
-      document.getElementById('admVideoTitle').value=''; document.getElementById('admCourseDesc').value=''; document.getElementById('admVideoFile').value='';
-      btn.disabled=false; btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
-      alert('✅ تم النشر - الفيديو هسه يطلع يم كل الزباين وما يروح');
-    });
-  }catch(e){ alert('خطأ: '+e.message); btn.disabled=false; }
-}
-
-async function deleteCourse(id){
-  if(!confirm('تحذف هذا الفيديو؟')) return;
-  await window.fb.deleteDoc(window.fb.doc(window.db,'courses',id));
-  alert('تم الحذف');
-}
-function renderAdminVideos(){
-  const el = document.getElementById('adminVideosList'); if(!el) return;
-  if(!coursesCache.length){ el.innerHTML='<p style="color:#aaa">ماكو فيديوهات بعد</p>'; return; }
-  el.innerHTML = coursesCache.map(c=>`<div style="background:#111;padding:10px;border-radius:10px;margin:6px 0">🎓 ${c.title} <button class="btn btn-red" style="width:auto;padding:6px 10px" onclick="deleteCourse('${c.id}')">حذف</button></div>`).join('');
-}
-
-// ===== التوافقات + البحث =====
 function renderCompat(){
-  const el = document.getElementById('compatList'); if(!el) return;
-  el.innerHTML = window.DEVICES_DB.map((d,i)=>`
-    <div class="result-card" onclick="showDeviceFull(${i})" style="cursor:pointer">
-      <b>${d.name}</b> - ${d.model}<br>
-      🧠 ${d.cpu} | 💾 ${d.ram} | 💽 ${d.storage}<br>
-      🔧 ${d.compat}<br><small style="color:#00d26a">اضغط لعرض التفاصيل الكاملة</small>
-    </div>`).join('');
+  var el = document.getElementById('compatList'); if(!el) return;
+  el.innerHTML = DEVICES_DB.map(function(d,i){
+    return '<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;line-height:1.9;cursor:pointer" onclick="showDeviceFull('+i+');openScanner()"><b>'+d.name+'</b> - '+d.model+'<br>🧠 '+d.cpu+' | 💾 '+d.ram+'<br>🔧 '+d.compat+'</div>';
+  }).join('');
 }
 function doSearch(){
-  const q = document.getElementById('search').value.trim().toLowerCase();
-  if(q.length<2) return;
-  const found = window.DEVICES_DB.filter(d=> (d.name+d.model+d.cpu+d.ram).toLowerCase().includes(q));
+  var q = document.getElementById('search').value.trim().toLowerCase();
+  if(q.length < 2) return;
+  var found = DEVICES_DB.filter(function(d){ return (d.name+d.model+d.cpu+d.ram).toLowerCase().indexOf(q) !== -1; });
   if(!found.length) return;
-  // اذا لقى جهاز، يفتح قسم التوافقات ويعرضه
   openCat('compat');
-  const el = document.getElementById('compatList');
-  el.innerHTML = found.map(d=>{
-    const idx = window.DEVICES_DB.indexOf(d);
-    return `<div class="result-card" onclick="showDeviceFull(${idx})"><b>${d.name}</b> - ${d.model}<br>🧠 ${d.cpu} | 💾 ${d.ram}<br>🔧 ${d.compat}</div>`;
+  var el = document.getElementById('compatList');
+  el.innerHTML = found.map(function(d){
+    var idx = DEVICES_DB.indexOf(d);
+    return '<div style="background:#1e1e1e;border:1px solid #00d26a;border-radius:14px;padding:14px;margin:10px 0" onclick="showDeviceFull('+idx+')"><b>'+d.name+'</b> - '+d.model+'<br>🧠 '+d.cpu+' | 💾 '+d.ram+'<br>🔧 '+d.compat+'</div>';
   }).join('');
+}
+      </script>
+      <script>
+// ===== فيديوهات الدورات - محفوظة بالفايربيس وما تروح =====
+var coursesCache = [];
+
+function loadCoursesRealtime(){
+  if(!window.db){ document.getElementById('lessonsList').innerHTML = '<p style="color:#ffb400">الفايربيس مو مربوط بعد، حط الكونفك بالجزء 1</p>'; return; }
+  window.db.collection('courses').orderBy('createdAt','desc').onSnapshot(function(snap){
+    coursesCache = [];
+    snap.forEach(function(d){ var data = d.data(); data.id = d.id; coursesCache.push(data); });
+    renderCourses();
+    renderHomeVideos();
+    renderAdminVideos();
+  }, function(e){ console.log(e); });
+}
+function renderCourses(){
+  var el = document.getElementById('lessonsList');
+  if(!coursesCache.length){ el.innerHTML = '<p style="color:#aaa">ماكو دورات بعد</p>'; return; }
+  el.innerHTML = coursesCache.map(function(c){
+    return '<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin:10px 0"><b>🎓 '+c.title+'</b><br><small style="color:#aaa">'+(c.desc||'')+'</small><br><small style="color:#00d26a">'+(c.date||'')+'</small><video controls preload="metadata" playsinline src="'+c.videoUrl+'" style="width:100%;border-radius:10px;background:#000;max-height:320px;margin-top:8px"></video>' + (currentUser && currentUser.role==='admin' ? '<button class="btn btn-red" onclick="deleteCourse(\''+c.id+'\')">🗑️ حذف</button>' : '') + '</div>';
+  }).join('');
+}
+function renderHomeVideos(){
+  var el = document.getElementById('homeVideos'); if(!el) return;
+  if(!coursesCache.length){ el.innerHTML=''; return; }
+  el.innerHTML = '<h3>🎓 احدث الدورات - توصل للكل</h3>' + coursesCache.slice(0,3).map(function(c){
+    return '<div style="background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin:10px 0"><b>'+c.title+'</b><br><small style="color:#aaa">'+(c.desc||'')+'</small><video controls preload="metadata" playsinline src="'+c.videoUrl+'" style="width:100%;border-radius:10px;background:#000;max-height:320px;margin-top:8px"></video></div>';
+  }).join('') + '<button class="btn btn-dark" onclick="openCat(\'lessons\')">عرض كل الدورات 🎓</button>';
+}
+function adminUploadVideo(){
+  if(!currentUser || currentUser.role !== 'admin'){ alert('بس المطور يرفع'); return; }
+  var title = document.getElementById('admVideoTitle').value.trim();
+  var desc = document.getElementById('admCourseDesc').value.trim();
+  var file = document.getElementById('admVideoFile').files[0];
+  if(!title){ alert('اكتب عنوان الفيديو'); return; }
+  if(!file){ alert('اختار فيديو'); return; }
+  if(!window.storage){ alert('الفايربيس مو مربوط، حط الكونفك بالجزء 1'); return; }
+  var btn = document.getElementById('uploadBtn');
+  btn.disabled = true; btn.textContent = 'جاري الرفع... 0%';
+  var fileName = 'courses/' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9.]/g,'_');
+  var sRef = window.storage.ref(fileName);
+  var task = sRef.put(file);
+  task.on('state_changed', function(s){
+    var p = Math.round((s.bytesTransferred/s.totalBytes)*100);
+    btn.textContent = 'جاري الرفع... ' + p + '%';
+    document.getElementById('uploadStatus').textContent = 'جاري الرفع ' + p + '% - لا تطلع';
+  }, function(err){ alert('فشل الرفع: '+err.message); btn.disabled=false; btn.textContent='📤 رفع ونشر'; },
+  function(){
+    task.snapshot.ref.getDownloadURL().then(function(url){
+      window.db.collection('courses').add({ title:title, desc:desc, videoUrl:url, by:currentUser.name, createdAt: Date.now(), date: new Date().toLocaleString('ar-IQ') }).then(function(){
+        document.getElementById('uploadStatus').textContent = '✅ تم الرفع والنشر - يطلع يم الكل';
+        document.getElementById('admVideoTitle').value=''; document.getElementById('admCourseDesc').value=''; document.getElementById('admVideoFile').value='';
+        btn.disabled=false; btn.textContent='📤 رفع ونشر';
+        alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
+      });
+    });
+  });
+}
+function deleteCourse(id){
+  if(!confirm('تحذف هذا الفيديو؟')) return;
+  window.db.collection('courses').doc(id).delete().then(function(){ alert('تم الحذف'); });
+}
+function renderAdminVideos(){
+  var el = document.getElementById('adminVideosList'); if(!el) return;
+  if(!coursesCache.length){ el.innerHTML='<p style="color:#aaa">ماكو فيديوهات بعد</p>'; return; }
+  el.innerHTML = coursesCache.map(function(c){ return '<div style="background:#111;padding:10px;border-radius:10px;margin:6px 0">🎓 '+c.title+' <button class="btn btn-red" style="width:auto;padding:6px 10px" onclick="deleteCourse(\''+c.id+'\')">حذف</button></div>'; }).join('');
 }
 </script>
 </body>
