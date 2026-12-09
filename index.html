@@ -3,78 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>فون فلكس - Phone Flex</title>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-<script>
-// حط كونفك مالك هنا - نفس القديم
-const firebaseConfig = {
-  apiKey: "حط_هنا_API_KEY",
-  authDomain: "حط_هنا_AUTH_DOMAIN",
-  projectId: "حط_هنا_PROJECT_ID",
-  storageBucket: "حط_هنا_STORAGE_BUCKET",
-  messagingSenderId: "حط_هنا_SENDER_ID",
-  appId: "حط_هنا_APP_ID"
-};
-try{ firebase.initializeApp(firebaseConfig); window.db = firebase.firestore(); window.storage = firebase.storage(); }catch(e){ console.log("firebase"); }
-window.DEVICES_DB = [
-  { name:"Samsung Galaxy A12", model:"SM-A125F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"MediaTek Helio P35", compat:"شاشة: A12 فقط | بطارية: A12 | قاعدة: A12" },
-  { name:"Samsung Galaxy A13", model:"SM-A135F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"Exynos 850", compat:"شاشة: A13 فقط | بطارية: A13 | قاعدة: A13" },
-  { name:"Samsung Galaxy A14", model:"SM-A145F", ram:"4GB LPDDR4X", storage:"64 / 128GB eMMC 5.1", cpu:"Exynos 850", compat:"شاشة: A14 فقط | بطارية: A14 | قاعدة: A14" },
-  { name:"Samsung Galaxy A32", model:"SM-A325F", ram:"6GB / 8GB LPDDR4X", storage:"128GB UFS 2.1", cpu:"MediaTek Helio G80", compat:"شاشة: A32 فقط | بطارية: A32 | قاعدة: A32" },
-  { name:"Samsung Galaxy A51", model:"SM-A515F", ram:"6GB / 8GB LPDDR4X", storage:"128GB UFS 2.0", cpu:"Exynos 9611", compat:"شاشة: A51 فقط | بطارية: A51 / A52 | قاعدة: A51" },
-  { name:"Samsung Galaxy A52", model:"SM-A525F", ram:"8GB LPDDR4X", storage:"128 / 256GB UFS 2.1", cpu:"Snapdragon 720G", compat:"شاشة: A52 / A52s | بطارية: A51 / A52 | قاعدة: A52" },
-  { name:"iPhone 11", model:"A2111", ram:"4GB LPDDR4X", storage:"64 / 128 / 256GB NVMe", cpu:"Apple A13 Bionic", compat:"شاشة: 11 فقط | بطارية: 11 | قاعدة: 11" },
-  { name:"iPhone 12", model:"A2403", ram:"4GB LPDDR4X", storage:"64 / 128 / 256GB NVMe", cpu:"Apple A14 Bionic", compat:"شاشة: 12 / 12 Pro | بطارية: 12 | قاعدة: 12" },
-  { name:"iPhone 13", model:"A2633", ram:"4GB LPDDR4X", storage:"128 / 256 / 512GB NVMe", cpu:"Apple A15 Bionic", compat:"شاشة: 13 فقط | بطارية: 13 | قاعدة: 13" },
-  { name:"Xiaomi Redmi Note 11", model:"2201117TG", ram:"4GB / 6GB LPDDR4X", storage:"64 / 128GB UFS 2.2", cpu:"Snapdragon 680", compat:"شاشة: Note 11 فقط | بطارية: Note 11 | قاعدة: Note 11" },
-  { name:"Xiaomi Redmi Note 12", model:"23021RAAEG", ram:"4GB / 6GB / 8GB LPDDR4X", storage:"128GB UFS 2.2", cpu:"Snapdragon 685", compat:"شاشة: Note 12 فقط | بطارية: Note 12 | قاعدة: Note 12" }
-];
-</script>
+<title>PHONE FLEX</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;direction:rtl}
-.hidden{display:none!important}
-.container{max-width:1100px;margin:auto;padding:12px}
-.login-wrap{max-width:420px;margin:60px auto;background:#1e1e1e;border-radius:16px;padding:22px;border:1px solid #333;text-align:center}
-.login-wrap input{width:100%;padding:14px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:16px;outline:none}
-.topbar{display:flex;justify-content:space-between;align-items:center;background:#000;padding:10px 14px;border-radius:12px;margin-bottom:12px;flex-wrap:wrap;gap:8px}
-.btn{width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px;margin:6px 0;color:#fff}
-.btn-green{background:#00d26a;color:#000}.btn-blue{background:#2563eb}.btn-dark{background:#2a2a2a;border:1px solid #444}.btn-yellow{background:#ffb400;color:#000}.btn-red{background:#ff4444}
-.back-btn{background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px}
-.section-title{font-size:20px;font-weight:900;margin:12px 0}
-.search-box{width:100%;padding:13px;border-radius:10px;border:1px solid #444;background:#1e1e1e;color:#fff;margin:8px 0;font-size:15px;outline:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer}
-.card div{font-size:34px}.card b{display:block;margin:6px 0}.card small{color:#aaa}
-.scan-box{position:relative;background:#000;border:2px solid #444;border-radius:14px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center;margin:10px 0}
-.scan-box video{width:100%;max-height:360px}.scan-line{position:absolute;left:0;right:0;height:3px;background:#00ff00;box-shadow:0 0 12px #00ff00;animation:scanmove 1.8s infinite;z-index:5}
-@keyframes scanmove{0%{top:5%}100%{top:95%}}
-.result-card{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;line-height:1.9}
-.video-card{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin:10px 0}
-.video-card video{width:100%;border-radius:10px;background:#000;max-height:320px}
-.admin-box{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0}
-.admin-box input,.admin-box select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin:4px 0}
-.repair-form label{display:block;margin:10px 0 4px;font-size:13px;color:#ccc}
-.repair-form input,.repair-form select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff}
+*{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#fff;font-family:Arial,sans-serif;padding:10px}
+.hidden{display:none!important}.container{max-width:480px;margin:auto}
+.header{background:#111;border:1px solid #333;border-radius:14px;padding:12px;text-align:center}
+.header h1{margin:0;color:#00d26a;font-size:26px}.header p{color:#aaa;font-size:12px;margin:4px 0}
+.login-box{background:#111;border:1px solid #333;border-radius:14px;padding:16px;margin-top:12px}
+input,select{width:100%;padding:12px;margin:6px 0;background:#1e1e1e;border:1px solid #333;border-radius:10px;color:#fff;font-size:15px}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;font-size:16px;font-weight:800;cursor:pointer;margin:6px 0;color:#fff}
+.btn-green{background:#00d26a}.btn-blue{background:#007bff}.btn-yellow{background:#ffb400;color:#000}.btn-dark{background:#222}.btn-red{background:#ff4444}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.card{background:#111;border:1px solid #333;border-radius:12px;padding:14px;text-align:center;cursor:pointer}
+.card b{font-size:15px}.section-title{color:#00d26a}
+.result-card{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0}
+.video-card{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:10px 0}
+.video-card video{width:100%;border-radius:10px}
+.admin-box{background:#111;border:1px solid #ffb400;border-radius:12px;padding:12px;margin:10px 0}
+.back-btn{background:#222;color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px}
+.search-box{width:100%;padding:12px;background:#1e1e1e;border:1px solid #333;border-radius:10px;color:#fff}
+.scan-box{position:relative;background:#000;border:2px solid #00d26a;border-radius:12px;overflow:hidden;min-height:260px}
+.scan-box video{width:100%;display:block}.scan-line{position:absolute;left:0;right:0;height:3px;background:#ff0000;box-shadow:0 0 10px #ff0000;animation:scan 1.5s infinite;z-index:5}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.repair-form{background:#111;border:1px solid #333;border-radius:12px;padding:12px}
+.repair-form label{font-size:13px;color:#aaa}
 </style>
 </head>
 <body>
-<div id="loginView"><div class="login-wrap"><div style="font-size:50px">📱</div><h1>فون فلكس</h1><p>Phone Flex - البصرة العشار</p><p style="color:#4ade80;font-size:12px">☁️ دخول آمن - مربوط بالفايربيس</p><input id="loginUser" placeholder="المعرف"><input id="loginPass" type="password" placeholder="كلمة السر" onkeydown="if(event.key==='Enter')doLogin()"><button class="btn btn-green" onclick="doLogin()">دخول ✅</button><button class="btn btn-dark" onclick="window.open('https://wa.me/9647738105665?text='+encodeURIComponent('هلا، اريد حساب فون فلكس'))">💬 طلب حساب - واتساب</button><p style="font-size:11px;color:#777">للمطور: admin / 1988</p><p id="loginMsg" style="color:#ff4444"></p></div></div>
+<div class="container">
+<div class="header"><h1>📱 PHONE FLEX</h1><p>سيد عباس - صيانة موبايل - البصرة</p><p id="userBadge"></p></div>
 
-<div id="mainApp" class="hidden"><div class="container">
-<div class="topbar"><div><b>📱 فون فلكس</b> <span id="userBadge" style="font-size:12px;color:#aaa"></span></div><div style="display:flex;gap:6px"><button class="btn btn-dark" style="width:auto;padding:8px 12px" onclick="openUserLogs()">🔔 الاشعارات</button><button class="btn btn-dark" id="adminBtn" style="display:none;width:auto;padding:8px 12px" onclick="openAdmin()">👑 لوحة المطور</button><button class="btn btn-dark" style="width:auto;padding:8px 12px;background:#ff4444;border:none" onclick="doLogout()">خروج</button></div></div>
+<div id="loginView" class="login-box">
+<h2 style="text-align:center;color:#00d26a">🔐 تسجيل الدخول</h2>
+<label>المعرف</label><input id="loginUser" placeholder="المعرف">
+<label>كلمة السر</label><input id="loginPass" type="password" placeholder="كلمة السر">
+<button class="btn btn-green" onclick="doLogin()">دخول</button>
+<p id="loginMsg" style="color:#ff4444;text-align:center"></p>
+<p style="color:#aaa;font-size:12px;text-align:center">المعرف: admin - كلمة السر: 1988</p>
+</div>
+
+<div id="mainApp" class="hidden">
+<div id="homeView">
+<input id="search" class="search-box" placeholder="🔍 ابحث: A12 , شاشة , بطارية ..." oninput="if(this.value.length>2) doSearch()">
 <div id="subBar"></div>
-<div id="homeView"><input id="search" class="search-box" placeholder="🔍 ابحث: شاشة , بطارية , مخطط , A12 ..." oninput="if(this.value.length>1)doSearch()"><div class="grid">
-<div class="card" onclick="openUnlock()"><div>🔓</div><b>UnlockTool</b><small>FRP - MDM - KG</small></div>
-<div class="card" onclick="openCat('compat')"><div>🔧</div><b>التوافقات</b><small id="countAll"></small></div>
-<div class="card" onclick="openBorneo('Samsung A12')"><div>📜</div><b>مخططات فون فلكس</b><small>بورد واقعي + Ways</small></div>
-<div class="card" onclick="openScanner()"><div>📷</div><b>صور الجهاز</b><small>تعرف تلقائي بدون اختيار</small></div>
-<div class="card" onclick="openRepair()"><div>🛠️</div><b>معلومات العميل</b><small>تابع جهازك</small></div>
-<div class="card" onclick="openCat('lessons')"><div>🎓</div><b>دورات اون لاين</b><small>فيديوهات - توصل للكل</small></div>
-<div class="card" onclick="openLive()"><div>📺</div><b>البث المباشر</b><small>سيد عباس LIVE</small></div>
-</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="btn btn-green" onclick="window.open('https://wa.me/9647738105665')">💬 واتساب المحل</button><button class="btn btn-dark" onclick="window.open('tel:07738105665')">📞 اتصال 07738105665</button></div><div class="admin-box" style="margin-top:12px"><h3>🔔 اشعاراتي</h3><div id="userLogsList"></div><button class="btn btn-dark" onclick="openUserLogs()">عرض كل الاشعارات</button></div><div id="homeVideos"></div></div>
+<div class="grid">
+<div class="card" onclick="openScanner()">📷<br><b>صور الجهاز</b><br><small>تعرف تلقائي</small></div>
+<div class="card" onclick="openCat('lessons')">🎓<br><b>دورات اون لاين</b><br><small id="countLessons">دورات</small></div>
+<div class="card" onclick="openCat('compat')">🔧<br><b>التوافقات</b><br><small id="countAll">توافق</small></div>
+<div class="card" onclick="openRepair()">🛠️<br><b>معلومات العميل</b><br><small>تابع جهازك</small></div>
+<div class="card" onclick="openLive()">📺<br><b>البث المباشر</b><br><small>LIVE</small></div>
+<div class="card" onclick="openUnlock()">🔓<br><b>UnlockTool</b><br><small>فك القفل</small></div>
+<div class="card" onclick="openBorneo()">📜<br><b>مخططات</b><br><small>فون فلكس</small></div>
+<div class="card" onclick="openUserLogs()">🔔<br><b>اشعاراتي</b><br><small>سجل</small></div>
+</div>
+<button class="btn btn-yellow" id="adminBtn" style="display:none" onclick="openAdmin()">👑 لوحة المطور</button>
+<button class="btn btn-dark" onclick="doLogout()">🚪 تسجيل خروج</button>
+<div id="homeVideos"></div>
+</div>
 <div id="logsView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">🔔 اشعاراتي</h2><div id="userLogsListFull"></div></div>
 
 <div id="scannerView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">📷 صور الجهاز - تعرف تلقائي بدون اختيار وبدون كوكل</h2><p style="color:#aaa;font-size:13px">الكاميرا تشتغل على كاميرا الجهاز الاصلية نفسها - وهو يطلع الاسم والنوع والتوافق وحده</p><div class="scan-box"><div class="scan-line" id="scanLine" style="display:none"></div><video id="camVideo" playsinline muted autoplay></video><canvas id="camCanvas" style="display:none"></canvas><img id="camCapturedImg" style="display:none;width:100%;max-height:360px;object-fit:contain"></div><div style="display:flex;gap:6px"><button class="btn btn-green" style="flex:1" onclick="startCamera()">📷 افتح الكاميرا</button><button class="btn btn-dark" style="flex:1" onclick="switchCamera()">🔄 تبديل</button></div><button class="btn btn-blue" onclick="captureAndIdentify()">🔍 صور واعرف الموديل تلقائيا</button><label class="btn btn-dark" style="display:block;text-align:center">📁 او اختار صورة<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFilePicked(event)"></label><button class="btn btn-dark" onclick="stopCamera()">⏹️ اطفاء الكاميرا</button><div id="scanResult"></div><div id="scanTop3"></div></div>
@@ -101,6 +89,41 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Tahoma,sans-serif;dir
 <div class="admin-box"><h3>🛠️ مسح كل اجهزة الصيانة</h3><button class="btn" style="background:#ff4444" onclick="adminClearRepairs()">🗑️ حذف الكل</button></div>
 </div>
 </div></div>
+
+<script>
+// ===== الفايربيس - حط الكونفك مالتك هنا =====
+var firebaseConfig = {
+  apiKey: "حط_هنا",
+  authDomain: "حط_هنا",
+  projectId: "حط_هنا",
+  storageBucket: "حط_هنا",
+  messagingSenderId: "حط_هنا",
+  appId: "حط_هنا"
+};
+try{ firebase.initializeApp(firebaseConfig); window.db = firebase.firestore(); window.storage = firebase.storage(); }catch(e){ window.db=null; }
+
+// ===== قاعدة الاجهزة - كاملة =====
+window.DEVICES_DB = [
+{name:"Samsung A12", model:"SM-A125F", cpu:"Helio P35", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB", compat:"شاشة A12 - بطارية A12 - قاعدة شحن A12"},
+{name:"Samsung A13", model:"SM-A135F", cpu:"Exynos 850", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB", compat:"شاشة A13 - بطارية A13 - قاعدة شحن A13"},
+{name:"Samsung A14", model:"SM-A145F", cpu:"Exynos 850", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB", compat:"شاشة A14 - بطارية A14"},
+{name:"Samsung A15", model:"SM-A155F", cpu:"Helio G99", ram:"LPDDR4X - 6GB", storage:"128GB / 256GB", compat:"شاشة A15 - بطارية A15"},
+{name:"Samsung A51", model:"SM-A515F", cpu:"Exynos 9611", ram:"LPDDR4X - 6GB", storage:"128GB", compat:"شاشة A51 - بطارية A51"},
+{name:"Samsung A52", model:"SM-A525F", cpu:"Snapdragon 720G", ram:"LPDDR4X - 8GB", storage:"128GB / 256GB", compat:"شاشة A52 - بطارية A52"},
+{name:"Samsung A53", model:"SM-A536B", cpu:"Exynos 1280", ram:"LPDDR4X - 8GB", storage:"128GB / 256GB", compat:"شاشة A53 - بطارية A53"},
+{name:"Samsung S21", model:"SM-G991B", cpu:"Exynos 2100", ram:"LPDDR5 - 8GB", storage:"128GB / 256GB", compat:"شاشة S21 - بطارية S21"},
+{name:"Xiaomi Redmi Note 11", model:"2201117TG", cpu:"Snapdragon 680", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB", compat:"شاشة Note 11 - بطارية Note 11"},
+{name:"Xiaomi Redmi Note 12", model:"23021RAAEG", cpu:"Snapdragon 685", ram:"LPDDR4X - 6GB", storage:"128GB / 256GB", compat:"شاشة Note 12 - بطارية Note 12"},
+{name:"Xiaomi Redmi 12", model:"23053RN02A", cpu:"Helio G88", ram:"LPDDR4X - 8GB", storage:"128GB / 256GB", compat:"شاشة Redmi 12 - بطارية Redmi 12"},
+{name:"Infinix Hot 30", model:"X6831", cpu:"Helio G88", ram:"LPDDR4X - 8GB", storage:"128GB / 256GB", compat:"شاشة Hot 30 - بطارية Hot 30"},
+{name:"Infinix Note 30", model:"X6833B", cpu:"Helio G99", ram:"LPDDR4X - 8GB", storage:"256GB", compat:"شاشة Note 30 - بطارية Note 30"},
+{name:"Tecno Spark 10", model:"KI5Q", cpu:"Helio G37", ram:"LPDDR4X - 8GB", storage:"128GB", compat:"شاشة Spark 10 - بطارية Spark 10"},
+{name:"Tecno Camon 20", model:"CK6N", cpu:"Helio G85", ram:"LPDDR4X - 8GB", storage:"256GB", compat:"شاشة Camon 20 - بطارية Camon 20"},
+{name:"iPhone 11", model:"A2221", cpu:"Apple A13 Bionic", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB / 256GB", compat:"شاشة iPhone 11 - بطارية iPhone 11"},
+{name:"iPhone 12", model:"A2403", cpu:"Apple A14 Bionic", ram:"LPDDR4X - 4GB", storage:"64GB / 128GB / 256GB", compat:"شاشة iPhone 12 - بطارية iPhone 12"},
+{name:"iPhone 13", model:"A2633", cpu:"Apple A15 Bionic", ram:"LPDDR4X - 4GB", storage:"128GB / 256GB / 512GB", compat:"شاشة iPhone 13 - بطارية iPhone 13"}
+];
+</script>
 <script>
 var currentUser = null;
 var currentStream = null;
@@ -112,6 +135,24 @@ var usersCache = [{user:'admin', pass:'1988', name:'المطور', phone:'077381
 var logsCache = [];
 var extraCompat = [];
 
+// ===== حفظ تسجيل الدخول - يبقى محفوظ وما يطلب كل شوي =====
+function saveLogin(){
+  localStorage.setItem('phoneflex_user', JSON.stringify(currentUser));
+}
+function tryAutoLogin(){
+  var saved = localStorage.getItem('phoneflex_user');
+  if(!saved) return false;
+  try{ currentUser = JSON.parse(saved); }catch(e){ return false; }
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('userBadge').textContent = ' | ' + currentUser.name;
+  if(currentUser.role==='admin') document.getElementById('adminBtn').style.display='block';
+  addLog('دخل '+currentUser.name);
+  loadCoursesRealtime(); loadRepairsRealtime(); renderCompat(); renderLogs(); renderBorneo();
+  return true;
+}
+window.addEventListener('load', function(){ setTimeout(tryAutoLogin, 300); });
+
 function doLogin(){
   var u = document.getElementById('loginUser').value.trim();
   var p = document.getElementById('loginPass').value.trim();
@@ -119,6 +160,7 @@ function doLogin(){
   if(found){ currentUser = {name:found.name, role: found.user==='admin' ? 'admin':'user', user:found.user}; }
   else if(u!=='' && p!==''){ currentUser = {name:u, role:'user', user:u}; }
   else { document.getElementById('loginMsg').textContent='اكتب المعرف وكلمة السر'; return; }
+  saveLogin();
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('mainApp').classList.remove('hidden');
   document.getElementById('userBadge').textContent = ' | ' + currentUser.name;
@@ -126,7 +168,10 @@ function doLogin(){
   addLog('دخل '+currentUser.name);
   loadCoursesRealtime(); loadRepairsRealtime(); renderCompat(); renderLogs(); renderBorneo();
 }
-function doLogout(){ location.reload(); }
+function doLogout(){
+  localStorage.removeItem('phoneflex_user');
+  location.reload();
+}
 function goHome(){
   ['scannerView','lessonsView','compatView','adminView','repairView','liveView','unlockView','borneoView','logsView'].forEach(function(id){ var e=document.getElementById(id); if(e) e.classList.add('hidden'); });
   document.getElementById('homeView').classList.remove('hidden');
@@ -144,7 +189,7 @@ function openBorneo(m){ document.getElementById('homeView').classList.add('hidde
 function openAdmin(){ ['homeView','scannerView','lessonsView','compatView','repairView','liveView','unlockView','borneoView','logsView'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); }); document.getElementById('adminView').classList.remove('hidden'); renderAdminVideos(); renderAdminUsers(); renderAdminCompat(); }
 function openUserLogs(){ document.getElementById('homeView').classList.add('hidden'); document.getElementById('logsView').classList.remove('hidden'); renderLogs(); }
 
-// ===== الكاميرا =====
+// ===== الكاميرا - معدلة =====
 async function startCamera(){
   stopCamera();
   try{ currentStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:currentFacing}, audio:false});
@@ -176,7 +221,8 @@ function showDeviceFull(i){
   document.getElementById('scanResult').innerHTML='<div class="result-card" style="border-color:#00d26a">'+(_lastCapturedImg?'<img src="'+_lastCapturedImg+'" style="width:100%;border-radius:10px;max-height:260px;object-fit:contain">':'')+'<div style="font-size:22px">📱 <b>'+d.name+'</b></div><div>🏷️ <b>اسم الجهاز:</b> '+d.name+'</div><div>🔢 <b>الموديل:</b> '+d.model+'</div><div>🧠 <b>المعالج:</b> '+d.cpu+'</div><div>💾 <b>الذاكرة RAM:</b> '+d.ram+'</div><div>💽 <b>التخزين:</b> '+d.storage+'</div><div>🔧 <b>التوافق:</b> '+d.compat+'</div><div>✅ <b>الحالة:</b> تم التعرف بنجاح</div></div>';
   window.scrollTo({top:document.getElementById('scanResult').offsetTop, behavior:'smooth'});
 }
-
+  </script>
+  <script>
 // ===== التوافقات =====
 function renderCompat(){
   var el=document.getElementById('compatList'); if(!el) return;
@@ -205,8 +251,7 @@ function renderBorneo(){
   var list=window.DEVICES_DB.filter(function(d){ return (d.name+d.model).toLowerCase().indexOf(q)!==-1; });
   document.getElementById('borneoList').innerHTML=list.map(function(d){ return '<div class="result-card"><b>📜 '+d.name+'</b> - '+d.model+'<br>🔧 '+d.compat+'<br><small style="color:#00d26a">مخطط متوفر - اضغط للتفاصيل</small></div>'; }).join('') || '<p style="color:#aaa">ماكو نتيجة</p>';
 }
-</script>
-<script>
+
 // ===== الاشعارات =====
 function addLog(msg){
   var t = new Date().toLocaleString('ar-IQ');
@@ -222,8 +267,9 @@ function renderLogs(){
   var f = document.getElementById('userLogsListFull'); if(f) f.innerHTML = html;
 }
 function clearLogs(){ logsCache=[]; renderLogs(); }
-
-// ===== الصيانة - تنحفظ بالفايربيس =====
+  </script>
+  <script>
+// ===== الصيانة - معلومات العميل - الرسالة القديمة نفسها =====
 function loadRepairsRealtime(){
   if(!window.db) return;
   window.db.collection('repairs').orderBy('createdAt','desc').onSnapshot(function(snap){
@@ -246,16 +292,34 @@ function renderRepairs(){
   var el=document.getElementById('repairList'); if(!el) return;
   if(!repairsCache.length){ el.innerHTML='<p style="color:#aaa">ماكو اجهزة بعد</p>'; return; }
   el.innerHTML=repairsCache.map(function(r){
-    return '<div class="result-card"><b>🛠️ '+r.device+'</b> - '+r.name+'<br>📞 '+(r.phone||'')+' | 🔧 '+(r.fault||'')+' | 💰 '+(r.price||'')+'<br><small style="color:#aaa">'+(r.date||'')+' | '+r.status+'</small><br>'+(currentUser && currentUser.role==='admin' ? '<button class="btn btn-green" style="width:auto;padding:8px 12px" onclick="markRepairDone(\''+r.id+'\')">✅ تم</button> <button class="btn btn-red" style="width:auto;padding:8px 12px" onclick="deleteRepair(\''+r.id+'\')">🗑️ حذف</button>' : '')+'</div>';
+    return '<div class="result-card"><b>🛠️ '+r.device+'</b> - '+r.name+'<br>📞 '+(r.phone||'')+' | 🔧 '+(r.fault||'')+' | 💰 '+(r.price||'')+'<br><small style="color:#aaa">'+(r.date||'')+' | '+r.status+'</small><br><button class="btn btn-green" style="width:auto;padding:8px 12px" onclick=\'sendRepairWhatsApp('+JSON.stringify(r).replace(/"/g,'&quot;')+')\'>💬 دز للواتساب</button> '+(currentUser && currentUser.role==='admin' ? '<button class="btn btn-green" style="width:auto;padding:8px 12px" onclick="markRepairDone(\''+r.id+'\')">✅ تم</button> <button class="btn btn-red" style="width:auto;padding:8px 12px" onclick="deleteRepair(\''+r.id+'\')">🗑️ حذف</button>' : '')+'</div>';
   }).join('');
+}
+// ===== رسالة الواتساب القديمة نفسها - لا تغيرت ولا انشالت =====
+function sendRepairWhatsApp(r){
+  var msg = "🛠️ *معلومات العميل - PHONE FLEX* 🛠️\n";
+  msg += "━━━━━━━━━━━━━━\n";
+  msg += "👤 *اسم الزبون:* " + r.name + "\n";
+  msg += "📞 *رقم الزبون:* " + (r.phone||'-') + "\n";
+  msg += "📱 *نوع الجهاز:* " + r.device + "\n";
+  msg += "🔧 *العطل:* " + (r.fault||'-') + "\n";
+  msg += "💰 *السعر:* " + (r.price||'-') + " د.ع\n";
+  msg += "📌 *الحالة:* " + r.status + "\n";
+  msg += "📅 *التاريخ:* " + (r.date||'') + "\n";
+  msg += "━━━━━━━━━━━━━━\n";
+  msg += "✅ تابع جهازك على تطبيق PHONE FLEX";
+  var phone = (r.phone||'').replace(/[^0-9]/g,'');
+  if(phone.startsWith('0')) phone = '964' + phone.substring(1);
+  if(!phone){ alert('ماكو رقم زبون'); return; }
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function markRepairDone(id){ if(window.db) window.db.collection('repairs').doc(id).update({status:'تم ✅'}); }
 function deleteRepair(id){ if(!confirm('تحذف؟')) return; if(window.db) window.db.collection('repairs').doc(id).delete(); }
 function adminClearRepairs(){ if(!confirm('تحذف الكل؟')) return; if(window.db){ repairsCache.forEach(function(r){ window.db.collection('repairs').doc(r.id).delete(); }); } else { repairsCache=[]; renderRepairs(); } }
 
-// ===== فيديوهات الدورات - محفوظة بالفايربيس وما تروح =====
+// ===== فيديوهات الدورات - معدلة - محفوظة بالفايربيس وما تروح =====
 function loadCoursesRealtime(){
-  if(!window.db){ document.getElementById('lessonsList').innerHTML='<p style="color:#ffb400">الفايربيس مو مربوط بعد، حط الكونفك بالجزء 1</p>'; return; }
+  if(!window.db){ document.getElementById('lessonsList').innerHTML='<p style="color:#ffb400">الفايربيس مو مربوط بعد، حط الكونفك بالجزء 3</p>'; return; }
   window.db.collection('courses').orderBy('createdAt','desc').onSnapshot(function(snap){
     coursesCache=[]; snap.forEach(function(d){ var data=d.data(); data.id=d.id; coursesCache.push(data); });
     renderCourses(); renderHomeVideos(); renderAdminVideos();
@@ -273,6 +337,8 @@ function renderHomeVideos(){
   if(!coursesCache.length){ el.innerHTML=''; return; }
   el.innerHTML='<h3>🎓 احدث الدورات - توصل للكل</h3>'+coursesCache.slice(0,3).map(function(c){ return '<div class="video-card"><b>'+c.title+'</b><br><small style="color:#aaa">'+(c.desc||'')+'</small><video controls preload="metadata" playsinline src="'+c.videoUrl+'" style="margin-top:8px"></video></div>'; }).join('')+'<button class="btn btn-dark" onclick="openCat(\'lessons\')">عرض كل الدورات 🎓</button>';
 }
+                                          </script>
+                                          <script>
 function adminUploadVideo(){
   if(!currentUser || currentUser.role!=='admin'){ alert('بس المطور يرفع'); return; }
   var title=document.getElementById('admVideoTitle').value.trim();
