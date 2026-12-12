@@ -98,16 +98,29 @@ input,select{width:100%;padding:12px;margin:6px 0;background:#1e1e1e;border:1px 
 </div></div>
 
 <script>
-// ===== الفايربيس - حط الكونفك مالتك هنا =====
+// ===== الفايربيس - مشروع phone-flex-52401 =====
 var firebaseConfig = {
-  apiKey: "حط_هنا",
-  authDomain: "حط_هنا",
-  projectId: "حط_هنا",
-  storageBucket: "حط_هنا",
-  messagingSenderId: "حط_هنا",
-  appId: "حط_هنا"
+  apiKey: "AIzaSyDAybYE2AF-dGuWcxXBvy6ZBMZT2QryYwU",
+  authDomain: "phone-flex-52401.firebaseapp.com",
+  projectId: "phone-flex-52401",
+  storageBucket: "phone-flex-52401.firebasestorage.app",
+  messagingSenderId: "19006713498",
+  appId: "1:19006713498:web:b3fdbb5fdafdc2199e7923",
+  measurementId: "G-H8Y50R4GBX"
 };
-try{ firebase.initializeApp(firebaseConfig); window.db = firebase.firestore(); window.storage = firebase.storage(); }catch(e){ window.db=null; }
+function isFirebaseConfigReady(){
+  return !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId && String(firebaseConfig.apiKey).indexOf('حط_') === -1 && String(firebaseConfig.projectId).indexOf('حط_') === -1);
+}
+try{
+  if(isFirebaseConfigReady()){
+    firebase.initializeApp(firebaseConfig);
+    window.db = firebase.firestore();
+    window.storage = firebase.storage();
+  } else {
+    window.db = null;
+    window.storage = null;
+  }
+}catch(e){ window.db=null; window.storage=null; }
 
 // ===== قاعدة الاجهزة - كاملة =====
 window.DEVICES_DB = [
@@ -141,6 +154,7 @@ var repairsCache = [];
 var usersCache = [{user:'admin', pass:'1988', name:'المطور', phone:'07738105665', days:365}];
 var logsCache = [];
 var extraCompat = [];
+var _coursesUnsub = null;
 
 function getAllDevices(){
   return window.DEVICES_DB.concat(extraCompat);
@@ -151,7 +165,10 @@ function persistLocalState(){
     localStorage.setItem('phoneflex_users', JSON.stringify(usersCache));
     localStorage.setItem('phoneflex_compat', JSON.stringify(extraCompat));
     localStorage.setItem('phoneflex_logs', JSON.stringify(logsCache));
-    localStorage.setItem('phoneflex_courses', JSON.stringify(coursesCache));
+    var lightCourses = coursesCache.filter(function(c){
+      return !c.videoUrl || String(c.videoUrl).indexOf('data:') !== 0;
+    });
+    localStorage.setItem('phoneflex_courses', JSON.stringify(lightCourses));
     if(!window.db){
       localStorage.setItem('phoneflex_repairs', JSON.stringify(repairsCache));
     }
@@ -178,7 +195,7 @@ function loadLocalState(){
     var scourses = localStorage.getItem('phoneflex_courses');
     if(scourses){
       var parsedCourses = JSON.parse(scourses);
-      if(Array.isArray(parsedCourses)) coursesCache = parsedCourses;
+      if(Array.isArray(parsedCourses) && parsedCourses.length) coursesCache = parsedCourses;
     }
     if(!window.db){
       var sr = localStorage.getItem('phoneflex_repairs');
@@ -208,6 +225,7 @@ function applyBroadcastMsg(m){
 
 function loadGlobalSettingsRealtime(){
   if(!window.db) return;
+  loadCoursesRealtime();
   window.db.collection('settings').doc('msg').onSnapshot(function(doc){
     if(doc.exists && doc.data() && typeof doc.data().text === 'string'){
       localStorage.setItem('phoneflex_msg', doc.data().text);
@@ -267,7 +285,11 @@ function tryAutoLogin(){
   loadCoursesRealtime(); loadRepairsRealtime(); renderCompat(); renderLogs(); renderBorneo(); updateAdminStats();
   return true;
 }
-window.addEventListener('load', function(){ setTimeout(tryAutoLogin, 300); });
+window.addEventListener('load', function(){
+  loadLocalState();
+  loadGlobalSettingsRealtime();
+  setTimeout(tryAutoLogin, 300);
+});
 
 function doLogin(){
   loadLocalState();
@@ -513,8 +535,8 @@ function adminClearRepairs(){
     updateAdminStats();
   }
 }
+
 // ===== فيديوهات الدورات - معدلة - محفوظة وتظهر للكل فوراً =====
-var _coursesUnsub = null;
 function extractYouTubeEmbedUrl(url){
   var raw = String(url || '').trim();
   var m1 = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
@@ -538,18 +560,21 @@ function loadCoursesRealtime(){
   if(!window.db) return;
   if(_coursesUnsub) return;
   _coursesUnsub = window.db.collection('courses').orderBy('createdAt','desc').onSnapshot(function(snap){
-    var list = [];
+    var cloudList = [];
     snap.forEach(function(d){
       var data = d.data() || {};
       if(data.videoUrl){
         data.id = d.id;
-        list.push(data);
+        cloudList.push(data);
       }
     });
-    if(list.length || !coursesCache.length){
-      coursesCache = list;
-      persistLocalState();
-    }
+    var localOnly = coursesCache.filter(function(localItem){
+      return !cloudList.some(function(cItem){
+        return cItem.title === localItem.title && cItem.createdAt === localItem.createdAt;
+      });
+    });
+    coursesCache = cloudList.concat(localOnly);
+    persistLocalState();
     if(cntEl) cntEl.textContent = coursesCache.length + ' دورات';
     renderCourses();
     renderHomeVideos();
@@ -560,8 +585,9 @@ function loadCoursesRealtime(){
 function renderCourses(){
   var el=document.getElementById('lessonsList');
   if(!el) return;
-  if(!coursesCache.length){ el.innerHTML='<p style="color:#aaa">ماكو دورات بعد</p>'; return; }
-  el.innerHTML=coursesCache.map(function(c){
+  var note = !window.db ? '<p style="color:#ffb400;font-size:13px">⚠️ بيانات Firestore غير مكتملة حالياً؛ الفيديوهات المرفوعة تظهر على هذا الجهاز فقط حتى تربط بيانات مشروعك الحقيقي.</p>' : '';
+  if(!coursesCache.length){ el.innerHTML=note+'<p style="color:#aaa">ماكو دورات بعد</p>'; return; }
+  el.innerHTML=note+coursesCache.map(function(c){
     var safeId = String(c.id || '').replace(/'/g, "\\'");
     return '<div class="video-card"><b>🎓 '+escapeHtml(c.title)+'</b><br><small style="color:#aaa">'+escapeHtml(c.desc||'')+'</small><br><small style="color:#00d26a">'+escapeHtml(c.date||'')+(c.by ? ' • '+escapeHtml(c.by) : '')+'</small>'+renderVideoPlayerHtml(c.videoUrl)+(currentUser && currentUser.role==='admin' ? '<button class="btn btn-red" onclick="deleteCourse(\''+safeId+'\')">🗑️ حذف</button>' : '')+'</div>';
   }).join('');
@@ -613,14 +639,26 @@ function saveCourseToFirestore(title, desc, videoUrl, storagePath){
   updateAdminStats();
 
   if(window.db){
-    return window.db.collection('courses').add(courseObj).then(function(docRef){
+    var payload = {
+      title: title,
+      desc: desc,
+      videoUrl: videoUrl,
+      storagePath: storagePath || '',
+      by: currentUser.name,
+      createdAt: courseObj.createdAt,
+      date: courseObj.date
+    };
+    return window.db.collection('courses').add(payload).then(function(docRef){
       courseObj.id = docRef.id;
       persistLocalState();
       renderCourses();
       renderAdminVideos();
-    }).catch(function(){});
+      return { synced: true };
+    }).catch(function(err){
+      return { synced: false, error: err && err.message ? err.message : 'تعذر الحفظ في Firestore' };
+    });
   }
-  return Promise.resolve();
+  return Promise.resolve({ synced: false, error: 'Firestore غير مربوط' });
 }
 
 function adminUploadVideo(){
@@ -637,15 +675,20 @@ function adminUploadVideo(){
   if(!file && directUrl){
     btn.disabled=true; btn.textContent='جاري النشر...';
     statusEl.textContent='جاري نشر الفيديو للكل...';
-    saveCourseToFirestore(title, desc, directUrl, '').then(function(){
-      statusEl.textContent='✅ تم النشر - يطلع يم الكل';
+    saveCourseToFirestore(title, desc, directUrl, '').then(function(res){
       document.getElementById('admVideoTitle').value='';
       document.getElementById('admCourseDesc').value='';
       document.getElementById('admVideoUrlInput').value='';
       btn.disabled=false;
       btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
       addLog('نشر فيديو جديد للكل: '+title);
-      alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
+      if(res && res.synced){
+        statusEl.textContent='✅ تم النشر - يطلع يم الكل';
+        alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
+      } else {
+        statusEl.textContent='⚠️ ظهر هنا، لكن لم يُحفظ سحابياً: ' + (res && res.error ? res.error : '');
+        alert('تمت إضافته هنا، لكن لم يصل لباقي الأجهزة لأن الحفظ السحابي لم يكتمل: ' + (res && res.error ? res.error : ''));
+      }
     });
     return;
   }
@@ -653,7 +696,7 @@ function adminUploadVideo(){
   if(!file){ alert('اختار فيديو من جهازك'); return; }
 
   if(file.size > 680 * 1024){
-    alert('حجم الفيديو أكبر من الحد المناسب للتخزين الداخلي (الحد التقريبي 680 KB). اختر مقطعاً قصيراً أو مضغوطاً صغيراً.');
+    alert('حجم الفيديو أكبر من الحد المناسب للحفظ السحابي الداخلي (الحد التقريبي 680 KB). اختر مقطعاً قصيراً أو مضغوطاً صغيراً.');
     return;
   }
 
@@ -666,15 +709,20 @@ function adminUploadVideo(){
   }).then(function(dataUrl){
     btn.textContent='جاري الرفع... 100%';
     return saveCourseToFirestore(title, desc, dataUrl, 'internal_app');
-  }).then(function(){
-    statusEl.textContent='✅ تم الرفع والنشر - يطلع يم الكل';
+  }).then(function(res){
     document.getElementById('admVideoTitle').value='';
     document.getElementById('admCourseDesc').value='';
     document.getElementById('admVideoFile').value='';
     btn.disabled=false;
     btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
     addLog('رفع ونشر فيديو داخل التطبيق: '+title);
-    alert('✅ تم النشر - الفيديو يطلع يم الكل وما يروح');
+    if(res && res.synced){
+      statusEl.textContent='✅ تم الرفع والنشر - يطلع يم الكل';
+      alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
+    } else {
+      statusEl.textContent='⚠️ ظهر على جهازك فقط (' + (res && res.error ? res.error : 'تحقق من ربط Firestore') + ')';
+      alert('الفيديو ظهر على جهازك، لكنه لم يُحفظ في Firestore ليصل للكل: ' + (res && res.error ? res.error : 'تحقق من إعدادات Firestore'));
+    }
   }).catch(function(err){
     alert('فشل الرفع: '+(err && err.message ? err.message : 'تعذر حفظ الفيديو'));
     statusEl.textContent='❌ فشل الرفع';
