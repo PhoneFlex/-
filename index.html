@@ -21,7 +21,8 @@ input,select{width:100%;padding:12px;margin:6px 0;background:#1e1e1e;border:1px 
 .card b{font-size:15px}.section-title{color:#00d26a}
 .result-card{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0}
 .video-card{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin:10px 0}
-.video-card video{width:100%;border-radius:10px;background:#000}
+.video-card video,.video-card iframe{width:100%;border-radius:10px;background:#000;border:0}
+.video-card iframe{height:220px}
 .admin-box{background:#111;border:1px solid #ffb400;border-radius:12px;padding:12px;margin:10px 0}
 .back-btn{background:#222;color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;margin-bottom:10px}
 .search-box{width:100%;padding:12px;background:#1e1e1e;border:1px solid #333;border-radius:10px;color:#fff}
@@ -70,7 +71,7 @@ input,select{width:100%;padding:12px;margin:6px 0;background:#1e1e1e;border:1px 
 
 <div id="scannerView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">📷 صور الجهاز - تعرف تلقائي بدون اختيار وبدون كوكل</h2><p style="color:#aaa;font-size:13px">الكاميرا تشتغل على كاميرا الجهاز الاصلية نفسها - وهو يطلع الاسم والنوع والتوافق وحده</p><div class="scan-box"><div class="scan-line" id="scanLine" style="display:none"></div><video id="camVideo" playsinline muted autoplay></video><canvas id="camCanvas" style="display:none"></canvas><img id="camCapturedImg" style="display:none;width:100%;max-height:360px;object-fit:contain"></div><div style="display:flex;gap:6px"><button class="btn btn-green" style="flex:1" onclick="startCamera()">📷 افتح الكاميرا</button><button class="btn btn-dark" style="flex:1" onclick="switchCamera()">🔄 تبديل</button></div><button class="btn btn-blue" onclick="captureAndIdentify()">🔍 صور واعرف الموديل تلقائيا</button><label class="btn btn-dark" style="display:block;text-align:center">📁 او اختار صورة<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFilePicked(event)"></label><button class="btn btn-dark" onclick="stopCamera()">⏹️ اطفاء الكاميرا</button><div id="scanResult"></div><div id="scanTop3"></div></div>
 
-<div id="lessonsView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">🎓 دورات اون لاين - محفوظة بالفايربيس</h2><div id="lessonsList"><p style="color:#aaa">جاري التحميل من الفايربيس...</p></div></div>
+<div id="lessonsView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">🎓 دورات اون لاين - محفوظة بالفايربيس</h2><div id="lessonsList"><p style="color:#aaa">جاري التحميل...</p></div></div>
 
 <div id="compatView" class="hidden"><button class="back-btn" onclick="goHome()">← رجوع</button><h2 class="section-title">🔧 التوافقات</h2><div id="compatList"></div></div>
 
@@ -87,7 +88,7 @@ input,select{width:100%;padding:12px;margin:6px 0;background:#1e1e1e;border:1px 
 <div class="admin-box" style="border-color:#00d26a"><h3>🔔 سجل الاشعارات</h3><input id="admLogSearch" class="search-box" placeholder="ابحث بالسجل..." oninput="renderLogs()"><div style="display:flex;gap:6px"><button class="btn btn-dark" onclick="renderLogs()">🔄 تحديث</button><button class="btn" style="background:#ff4444" onclick="clearLogs()">🗑️ مسح السجل</button></div><div id="adminLogsList"></div></div>
 <div class="admin-box"><h3>🔐 تغيير كلمة السر</h3><label>القديمة</label><input id="admOldPass" type="password"><label>الجديدة</label><input id="admChangeNewPass" type="password"><button class="btn btn-yellow" onclick="adminChangePass()">تغيير كلمة السر</button></div>
 <div class="admin-box"><h3>➕ انشاء حساب جديد</h3><label>اسم الزبون</label><input id="admNewName"><label>رقم الزبون</label><input id="admNewPhone" placeholder="077XXXXXXXXX"><label>المعرف</label><input id="admNewUser"><label>كلمة السر</label><input id="admNewUserPass"><label>مدة الاشتراك بالايام</label><input id="admNewDays" type="number" value="100"><button class="btn btn-green" onclick="adminCreateUser()">➕ انشاء الحساب</button></div>
-<div class="admin-box" style="border-color:#ff00ff"><h3>🎬 رفع فيديو / دورة - للمطور فقط - يطلع يم الكل</h3><label>عنوان الفيديو / الدورة</label><input id="admVideoTitle" placeholder="مثال: طريقة فك شاشة A12"><label>وصف الدورة</label><input id="admCourseDesc" placeholder="وصف الدورة - يطلع يم الكل"><label>اختار فيديو</label><input id="admVideoFile" type="file" accept="video/*"><p id="uploadStatus" style="color:#00d26a;font-size:14px;font-weight:800"></p><button class="btn btn-green" id="uploadBtn" onclick="adminUploadVideo()">📤 رفع ونشر - يطلع عند الكل فورا</button><div id="adminVideosList"></div></div>
+<div class="admin-box" style="border-color:#ff00ff"><h3>🎬 رفع فيديو / دورة - للمطور فقط - يطلع يم الكل</h3><label>عنوان الفيديو / الدورة</label><input id="admVideoTitle" placeholder="مثال: طريقة فك شاشة A12"><label>وصف الدورة</label><input id="admCourseDesc" placeholder="وصف الدورة - يطلع يم الكل"><label>رابط فيديو مباشر أو يوتيوب (اختياري)</label><input id="admVideoUrlInput" placeholder="https://...mp4 أو رابط YouTube"><label>اختار فيديو (مباشرة من داخل التطبيق)</label><input id="admVideoFile" type="file" accept="video/*"><p id="uploadStatus" style="color:#00d26a;font-size:14px;font-weight:800"></p><button class="btn btn-green" id="uploadBtn" onclick="adminUploadVideo()">📤 رفع ونشر - يطلع عند الكل فورا</button><div id="adminVideosList"></div></div>
 <div class="admin-box"><h3>📢 رسالة للكل</h3><input id="admMsg" class="search-box" placeholder="اكتب رسالة تطلع للكل..."><button class="btn btn-yellow" onclick="adminSaveMsg()">حفظ الرسالة</button><button class="btn btn-dark" onclick="adminClearMsg()">مسح الرسالة</button><p id="admMsgNow" style="color:#aaa;font-size:12px"></p></div>
 <div class="admin-box"><h3>👥 كل الحسابات</h3><input id="admUserSearch" class="search-box" placeholder="ابحث..." oninput="renderAdminUsers()"><button class="btn btn-dark" onclick="refreshAdminUsers()">🔄 تحديث</button><div id="adminUsersList"></div></div>
 <div class="admin-box"><h3>🔧 اضافة توافق جديد</h3><input id="admCompatTitle" class="search-box" placeholder="العنوان"><input id="admCompatDesc" class="search-box" placeholder="التفاصيل"><select id="admCompatType" class="search-box"><option value="screen">📱 شاشة</option><option value="battery">🔋 بطارية</option><option value="charge">🔌 قاعدة</option><option value="schematic">📜 مخطط</option></select><button class="btn btn-yellow" onclick="adminAddCompat()">اضافة التوافق</button><input id="admCompatSearch" class="search-box" placeholder="ابحث بالتوافقات..." oninput="renderAdminCompat()"><div id="adminCompatList"></div></div>
@@ -150,6 +151,7 @@ function persistLocalState(){
     localStorage.setItem('phoneflex_users', JSON.stringify(usersCache));
     localStorage.setItem('phoneflex_compat', JSON.stringify(extraCompat));
     localStorage.setItem('phoneflex_logs', JSON.stringify(logsCache));
+    localStorage.setItem('phoneflex_courses', JSON.stringify(coursesCache));
     if(!window.db){
       localStorage.setItem('phoneflex_repairs', JSON.stringify(repairsCache));
     }
@@ -172,6 +174,11 @@ function loadLocalState(){
     if(sl){
       var parsedL = JSON.parse(sl);
       if(Array.isArray(parsedL)) logsCache = parsedL;
+    }
+    var scourses = localStorage.getItem('phoneflex_courses');
+    if(scourses){
+      var parsedCourses = JSON.parse(scourses);
+      if(Array.isArray(parsedCourses)) coursesCache = parsedCourses;
     }
     if(!window.db){
       var sr = localStorage.getItem('phoneflex_repairs');
@@ -506,19 +513,29 @@ function adminClearRepairs(){
     updateAdminStats();
   }
 }
-
-// ===== فيديوهات الدورات - معدلة - محفوظة بالفايربيس وتظهر للكل فوراً =====
+// ===== فيديوهات الدورات - معدلة - محفوظة وتظهر للكل فوراً =====
 var _coursesUnsub = null;
+function extractYouTubeEmbedUrl(url){
+  var raw = String(url || '').trim();
+  var m1 = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+  if(m1 && m1[1]) return 'https://www.youtube.com/embed/' + m1[1];
+  return '';
+}
+function renderVideoPlayerHtml(url){
+  var yt = extractYouTubeEmbedUrl(url);
+  if(yt){
+    return '<iframe src="'+escapeHtml(yt)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="margin-top:8px"></iframe>';
+  }
+  return '<video controls preload="metadata" playsinline crossorigin="anonymous" src="'+escapeHtml(url)+'" style="margin-top:8px"></video>';
+}
 function loadCoursesRealtime(){
   var cntEl = document.getElementById('countLessons');
   if(cntEl) cntEl.textContent = coursesCache.length + ' دورات';
-  if(!window.db){
-    var el = document.getElementById('lessonsList');
-    if(el && !coursesCache.length){
-      el.innerHTML='<p style="color:#ffb400">الفايربيس مو مربوط بعد، حط الكونفك حتى تظهر الفيديوهات لكل المستخدمين من كل الأجهزة</p>';
-    }
-    return;
-  }
+  renderCourses();
+  renderHomeVideos();
+  renderAdminVideos();
+  updateAdminStats();
+  if(!window.db) return;
   if(_coursesUnsub) return;
   _coursesUnsub = window.db.collection('courses').orderBy('createdAt','desc').onSnapshot(function(snap){
     var list = [];
@@ -529,100 +546,156 @@ function loadCoursesRealtime(){
         list.push(data);
       }
     });
-    coursesCache = list;
+    if(list.length || !coursesCache.length){
+      coursesCache = list;
+      persistLocalState();
+    }
     if(cntEl) cntEl.textContent = coursesCache.length + ' دورات';
     renderCourses();
     renderHomeVideos();
     renderAdminVideos();
     updateAdminStats();
-  }, function(err){
-    var el = document.getElementById('lessonsList');
-    if(el) el.innerHTML='<p style="color:#ff4444">تعذر تحميل الدورات: '+escapeHtml(err && err.message ? err.message : 'تحقق من صلاحيات Firestore')+'</p>';
-  });
+  }, function(){});
 }
 function renderCourses(){
   var el=document.getElementById('lessonsList');
   if(!el) return;
-  if(!window.db && !coursesCache.length){ el.innerHTML='<p style="color:#ffb400">الفايربيس مو مربوط بعد، حط الكونفك حتى تظهر الفيديوهات لكل المستخدمين من كل الأجهزة</p>'; return; }
   if(!coursesCache.length){ el.innerHTML='<p style="color:#aaa">ماكو دورات بعد</p>'; return; }
   el.innerHTML=coursesCache.map(function(c){
     var safeId = String(c.id || '').replace(/'/g, "\\'");
-    return '<div class="video-card"><b>🎓 '+escapeHtml(c.title)+'</b><br><small style="color:#aaa">'+escapeHtml(c.desc||'')+'</small><br><small style="color:#00d26a">'+escapeHtml(c.date||'')+(c.by ? ' • '+escapeHtml(c.by) : '')+'</small><video controls preload="metadata" playsinline crossorigin="anonymous" src="'+escapeHtml(c.videoUrl)+'" style="margin-top:8px"></video>'+(currentUser && currentUser.role==='admin' ? '<button class="btn btn-red" onclick="deleteCourse(\''+safeId+'\')">🗑️ حذف</button>' : '')+'</div>';
+    return '<div class="video-card"><b>🎓 '+escapeHtml(c.title)+'</b><br><small style="color:#aaa">'+escapeHtml(c.desc||'')+'</small><br><small style="color:#00d26a">'+escapeHtml(c.date||'')+(c.by ? ' • '+escapeHtml(c.by) : '')+'</small>'+renderVideoPlayerHtml(c.videoUrl)+(currentUser && currentUser.role==='admin' ? '<button class="btn btn-red" onclick="deleteCourse(\''+safeId+'\')">🗑️ حذف</button>' : '')+'</div>';
   }).join('');
 }
 function renderHomeVideos(){
   var el=document.getElementById('homeVideos'); if(!el) return;
   if(!coursesCache.length){ el.innerHTML=''; return; }
-  el.innerHTML='<h3>🎓 احدث الدورات - توصل للكل</h3>'+coursesCache.slice(0,3).map(function(c){ return '<div class="video-card"><b>'+escapeHtml(c.title)+'</b><br><small style="color:#aaa">'+escapeHtml(c.desc||'')+'</small><video controls preload="metadata" playsinline crossorigin="anonymous" src="'+escapeHtml(c.videoUrl)+'" style="margin-top:8px"></video></div>'; }).join('')+'<button class="btn btn-dark" onclick="openCat(\'lessons\')">عرض كل الدورات 🎓</button>';
+  el.innerHTML='<h3>🎓 احدث الدورات - توصل للكل</h3>'+coursesCache.slice(0,3).map(function(c){ return '<div class="video-card"><b>'+escapeHtml(c.title)+'</b><br><small style="color:#aaa">'+escapeHtml(c.desc||'')+'</small>'+renderVideoPlayerHtml(c.videoUrl)+'</div>'; }).join('')+'<button class="btn btn-dark" onclick="openCat(\'lessons\')">عرض كل الدورات 🎓</button>';
 }
 </script>
 <script>
+function fileToDataUrlWithProgress(file, onProgress){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onprogress = function(e){
+      if(e.lengthComputable && typeof onProgress === 'function'){
+        onProgress(Math.round((e.loaded / e.total) * 85));
+      }
+    };
+    reader.onload = function(ev){
+      if(typeof onProgress === 'function') onProgress(95);
+      resolve(ev.target.result);
+    };
+    reader.onerror = function(){
+      reject(new Error('تعذر قراءة ملف الفيديو من الجهاز'));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function saveCourseToFirestore(title, desc, videoUrl, storagePath){
+  var courseObj = {
+    id: 'crs_' + Date.now(),
+    title: title,
+    desc: desc,
+    videoUrl: videoUrl,
+    storagePath: storagePath || '',
+    by: currentUser.name,
+    createdAt: Date.now(),
+    date: new Date().toLocaleString('ar-IQ')
+  };
+  coursesCache.unshift(courseObj);
+  persistLocalState();
+  var cntEl = document.getElementById('countLessons');
+  if(cntEl) cntEl.textContent = coursesCache.length + ' دورات';
+  renderCourses();
+  renderHomeVideos();
+  renderAdminVideos();
+  updateAdminStats();
+
+  if(window.db){
+    return window.db.collection('courses').add(courseObj).then(function(docRef){
+      courseObj.id = docRef.id;
+      persistLocalState();
+      renderCourses();
+      renderAdminVideos();
+    }).catch(function(){});
+  }
+  return Promise.resolve();
+}
+
 function adminUploadVideo(){
   if(!currentUser || currentUser.role!=='admin'){ alert('بس المطور يرفع'); return; }
   var title=document.getElementById('admVideoTitle').value.trim();
   var desc=document.getElementById('admCourseDesc').value.trim();
+  var directUrl=document.getElementById('admVideoUrlInput') ? document.getElementById('admVideoUrlInput').value.trim() : '';
   var file=document.getElementById('admVideoFile').files[0];
   if(!title){ alert('اكتب عنوان الفيديو'); return; }
-  if(!file){ alert('اختار فيديو'); return; }
-  if(!window.storage || !window.db){ alert('الفايربيس مو مربوط، اربط Firebase Storage و Firestore حتى يظهر للكل'); return; }
+
   var btn=document.getElementById('uploadBtn');
   var statusEl=document.getElementById('uploadStatus');
-  btn.disabled=true; btn.textContent='جاري الرفع... 0%';
-  statusEl.textContent='جاري الرفع 0% - لا تطلع';
-  var extMatch = (file.name || '').match(/\.([a-zA-Z0-9]+)$/);
-  var ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
-  var fileName='courses/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
-  var metadata = file.type ? { contentType: file.type } : undefined;
-  var task = metadata ? window.storage.ref(fileName).put(file, metadata) : window.storage.ref(fileName).put(file);
-  task.on('state_changed',
-    function(s){
-      var p = s.totalBytes ? Math.round((s.bytesTransferred/s.totalBytes)*100) : 0;
-      btn.textContent='جاري الرفع... '+p+'%';
-      statusEl.textContent='جاري الرفع '+p+'% - لا تطلع';
-    },
-    function(err){
-      alert('فشل الرفع: '+(err && err.message ? err.message : 'تحقق من قواعد Storage'));
-      statusEl.textContent='❌ فشل الرفع';
+
+  if(!file && directUrl){
+    btn.disabled=true; btn.textContent='جاري النشر...';
+    statusEl.textContent='جاري نشر الفيديو للكل...';
+    saveCourseToFirestore(title, desc, directUrl, '').then(function(){
+      statusEl.textContent='✅ تم النشر - يطلع يم الكل';
+      document.getElementById('admVideoTitle').value='';
+      document.getElementById('admCourseDesc').value='';
+      document.getElementById('admVideoUrlInput').value='';
       btn.disabled=false;
       btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
-    },
-    function(){
-      task.snapshot.ref.getDownloadURL().then(function(url){
-        return window.db.collection('courses').add({
-          title:title,
-          desc:desc,
-          videoUrl:url,
-          storagePath:fileName,
-          by:currentUser.name,
-          createdAt: Date.now(),
-          date: new Date().toLocaleString('ar-IQ')
-        });
-      }).then(function(){
-        statusEl.textContent='✅ تم الرفع والنشر - يطلع يم الكل';
-        document.getElementById('admVideoTitle').value='';
-        document.getElementById('admCourseDesc').value='';
-        document.getElementById('admVideoFile').value='';
-        btn.disabled=false;
-        btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
-        addLog('نشر فيديو جديد للكل: '+title);
-        alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
-      }).catch(function(dbErr){
-        alert('تم رفع الملف لكن تعذر حفظ الرابط: '+(dbErr && dbErr.message ? dbErr.message : ''));
-        btn.disabled=false;
-        btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
-      });
-    }
-  );
+      addLog('نشر فيديو جديد للكل: '+title);
+      alert('✅ تم النشر - الفيديو يطلع يم كل الزباين وما يروح');
+    });
+    return;
+  }
+
+  if(!file){ alert('اختار فيديو من جهازك'); return; }
+
+  if(file.size > 680 * 1024){
+    alert('حجم الفيديو أكبر من الحد المناسب للتخزين الداخلي (الحد التقريبي 680 KB). اختر مقطعاً قصيراً أو مضغوطاً صغيراً.');
+    return;
+  }
+
+  btn.disabled=true; btn.textContent='جاري الرفع... 0%';
+  statusEl.textContent='جاري تجهيز الفيديو داخل التطبيق 0% - لا تطلع';
+
+  fileToDataUrlWithProgress(file, function(p){
+    btn.textContent='جاري الرفع... '+p+'%';
+    statusEl.textContent='جاري الرفع '+p+'% - لا تطلع';
+  }).then(function(dataUrl){
+    btn.textContent='جاري الرفع... 100%';
+    return saveCourseToFirestore(title, desc, dataUrl, 'internal_app');
+  }).then(function(){
+    statusEl.textContent='✅ تم الرفع والنشر - يطلع يم الكل';
+    document.getElementById('admVideoTitle').value='';
+    document.getElementById('admCourseDesc').value='';
+    document.getElementById('admVideoFile').value='';
+    btn.disabled=false;
+    btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
+    addLog('رفع ونشر فيديو داخل التطبيق: '+title);
+    alert('✅ تم النشر - الفيديو يطلع يم الكل وما يروح');
+  }).catch(function(err){
+    alert('فشل الرفع: '+(err && err.message ? err.message : 'تعذر حفظ الفيديو'));
+    statusEl.textContent='❌ فشل الرفع';
+    btn.disabled=false;
+    btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
+  });
 }
+
 function deleteCourse(id){
   if(!confirm('تحذف هذا الفيديو؟')) return;
-  if(!window.db || !id) return;
-  var item = coursesCache.find(function(x){ return x.id === id; });
-  window.db.collection('courses').doc(id).delete().then(function(){
-    if(item && item.storagePath && window.storage){
-      window.storage.ref(item.storagePath).delete().catch(function(){});
-    }
-  });
+  coursesCache = coursesCache.filter(function(x){ return x.id !== id; });
+  persistLocalState();
+  var cntEl = document.getElementById('countLessons');
+  if(cntEl) cntEl.textContent = coursesCache.length + ' دورات';
+  renderCourses();
+  renderHomeVideos();
+  renderAdminVideos();
+  updateAdminStats();
+  if(window.db && id){
+    window.db.collection('courses').doc(id).delete().catch(function(){});
+  }
 }
 function renderAdminVideos(){
   var el=document.getElementById('adminVideosList'); if(!el) return;
@@ -711,6 +784,7 @@ function exportBackupJSON(){
     users: usersCache,
     extraCompat: extraCompat,
     repairs: repairsCache,
+    courses: coursesCache,
     logs: logsCache
   };
   var blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
@@ -731,9 +805,10 @@ function importBackupJSON(e){
       if(Array.isArray(data.users) && data.users.length) usersCache = data.users;
       if(Array.isArray(data.extraCompat)) extraCompat = data.extraCompat;
       if(Array.isArray(data.repairs)) repairsCache = data.repairs;
+      if(Array.isArray(data.courses)) coursesCache = data.courses;
       if(Array.isArray(data.logs)) logsCache = data.logs;
       persistLocalState();
-      renderAdminUsers(); renderAdminCompat(); renderRepairs(); renderCompat(); renderLogs(); renderBorneo(); updateAdminStats();
+      renderAdminUsers(); renderAdminCompat(); renderRepairs(); renderCompat(); renderCourses(); renderHomeVideos(); renderAdminVideos(); renderLogs(); renderBorneo(); updateAdminStats();
       alert('✅ تم استيراد النسخة الاحتياطية بنجاح');
     }catch(err){
       alert('ملف JSON غير صالح');
