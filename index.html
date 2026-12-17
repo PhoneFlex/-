@@ -332,11 +332,13 @@ try{
     firebase.initializeApp(firebaseConfig);
     window.db = firebase.firestore();
     window.storage = firebase.storage();
+    window.storageAlt = firebase.storage("gs://phone-flex-52401.appspot.com");
   } else {
     window.db = null;
     window.storage = null;
+    window.storageAlt = null;
   }
-}catch(e){ window.db=null; window.storage=null; }
+}catch(e){ window.db=null; window.storage=null; window.storageAlt=null; }
 
 // ===== قاعدة الاجهزة - كاملة مع ملاحظات الأعطال والمخططات =====
 window.DEVICES_DB = [
@@ -915,16 +917,30 @@ function renderHomeVideos(){
 }
 </script>
 <script>
-function uploadLargeVideoToStorage(file, onProgress){
+function explainUploadError(err){
+  var code = (err && err.code) ? String(err.code) : '';
+  var msg = (err && err.message) ? String(err.message) : '';
+  if(code === 'storage/unauthorized' || msg.indexOf('unauthorized') !== -1 || msg.indexOf('403') !== -1){
+    return 'غير مسموح في Storage (تحقق من تفعيل Storage وكتابة allow read, write: if true; ونشر القواعد)';
+  }
+  if(code === 'storage/quota-exceeded' || msg.indexOf('quota') !== -1){
+    return 'تم تجاوز حصة التخزين في Firebase (تحتاج تفعيل خطة Blaze أو تفريغ مساحة)';
+  }
+  if(code === 'storage/retry-limit-exceeded' || msg.indexOf('network') !== -1 || msg.indexOf('timeout') !== -1){
+    return 'انقطع الاتصال أو ضعف أثناء الرفع (أعد المحاولة على شبكة مستقرة)';
+  }
+  return msg || 'تعذر رفع الفيديو إلى Storage';
+}
+
+function putFileWithStorage(storageInst, file, storagePath, onProgress){
   return new Promise(function(resolve, reject){
-    if(!window.storage){
-      reject(new Error('Firebase Storage غير مفعّل أو غير متاح'));
+    if(!storageInst){
+      reject({ code: 'storage/unavailable', message: 'Storage غير مهيأ' });
       return;
     }
-    var cleanName = (file.name || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_');
-    var storagePath = 'courses_videos/' + Date.now() + '_' + cleanName;
-    var ref = window.storage.ref().child(storagePath);
-    var task = ref.put(file, { contentType: file.type || 'video/mp4' });
+    var ref = storageInst.ref().child(storagePath);
+    var meta = { contentType: file.type || 'video/mp4' };
+    var task = ref.put(file, meta);
 
     task.on('state_changed',
       function(snapshot){
@@ -932,16 +948,35 @@ function uploadLargeVideoToStorage(file, onProgress){
         if(typeof onProgress === 'function') onProgress(pct);
       },
       function(err){
-        reject(new Error(err && err.message ? err.message : 'فشل رفع الفيديو إلى Storage'));
+        reject(err || new Error('فشل رفع الملف'));
       },
       function(){
         task.snapshot.ref.getDownloadURL().then(function(downloadUrl){
-          resolve({ url: downloadUrl, path: storagePath });
+          resolve({ url: downloadUrl, path: storagePath, bucketInst: storageInst });
         }).catch(function(err){
-          reject(new Error(err && err.message ? err.message : 'تعذر الحصول على رابط الفيديو'));
+          reject(err || new Error('تعذر جلب رابط الفيديو'));
         });
       }
     );
+  });
+}
+
+function uploadLargeVideoToStorage(file, onProgress){
+  if(!window.storage && !window.storageAlt){
+    return Promise.reject(new Error('Firebase Storage غير مفعّل في الكود'));
+  }
+  var cleanName = (file.name || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_');
+  var storagePath = 'courses_videos/' + Date.now() + '_' + cleanName;
+
+  var primary = window.storage || window.storageAlt;
+  var fallback = (window.storage && window.storageAlt && window.storage !== window.storageAlt) ? window.storageAlt : null;
+
+  return putFileWithStorage(primary, file, storagePath, onProgress).catch(function(firstErr){
+    if(!fallback) throw new Error(explainUploadError(firstErr));
+    if(typeof onProgress === 'function') onProgress(0);
+    return putFileWithStorage(fallback, file, storagePath, onProgress).catch(function(secondErr){
+      throw new Error(explainUploadError(secondErr || firstErr));
+    });
   });
 }
 
@@ -1026,7 +1061,8 @@ function adminUploadVideo(){
   if(!file){ alert('اختار فيديو من جهازك'); return; }
 
   if(file.size > MAX_VIDEO_BYTES){
-    alert('حجم الفيديو أكبر من الحد المسموح (120 MB).');
+    var actualMb = (file.size / (1024 * 1024)).toFixed(1);
+    alert('حجم الفيديو ('+actualMb+' MB) أكبر من الحد المسموح (120 MB).');
     return;
   }
 
@@ -1056,8 +1092,9 @@ function adminUploadVideo(){
       alert('تم رفع الملف لكن لم يُحفظ في Firestore: ' + (res && res.error ? res.error : ''));
     }
   }).catch(function(err){
-    alert('فشل الرفع: '+(err && err.message ? err.message : 'تحقق من تفعيل Firebase Storage وقواعده'));
-    statusEl.textContent='❌ فشل الرفع';
+    var reason = err && err.message ? err.message : 'فشل الرفع';
+    alert('فشل الرفع ('+sizeMb+' MB): ' + reason);
+    statusEl.textContent='❌ فشل الرفع: ' + reason;
     btn.disabled=false;
     btn.textContent='📤 رفع ونشر - يطلع عند الكل فورا';
   });
@@ -1076,8 +1113,9 @@ function deleteCourse(id, storagePath){
   if(window.db && id){
     window.db.collection('courses').doc(id).delete().catch(function(){});
   }
-  if(window.storage && storagePath){
-    window.storage.ref().child(storagePath).delete().catch(function(){});
+  if(storagePath){
+    if(window.storage) window.storage.ref().child(storagePath).delete().catch(function(){});
+    if(window.storageAlt) window.storageAlt.ref().child(storagePath).delete().catch(function(){});
   }
 }
 function renderAdminVideos(){
