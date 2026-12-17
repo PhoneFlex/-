@@ -7,6 +7,12 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+var SUPABASE_URL = 'https://jfwcqcjuuqujlblufudm.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_gyeRv_2oDMDP_Rs_o2LjBA_bk2jLukQ';
+var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+</script>
 <style>
 :root{
   --bg:#090d16;
@@ -505,7 +511,6 @@ function renderQuickPrices(){
   '</tbody></table>';
 }
 
-// ===== حفظ تسجيل الدخول =====
 function saveLogin(){
   localStorage.setItem('phoneflex_user', JSON.stringify(currentUser));
 }
@@ -570,7 +575,6 @@ function openBorneo(){ document.getElementById('homeView').classList.add('hidden
 function openAdmin(){ ['homeView','scannerView','lessonsView','compatView','repairView','liveView','unlockView','borneoView','logsView'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); }); document.getElementById('adminView').classList.remove('hidden'); renderAdminVideos(); renderAdminCompat(); updateAdminStats(); }
 function openUserLogs(){ document.getElementById('homeView').classList.add('hidden'); document.getElementById('logsView').classList.remove('hidden'); renderLogs(); }
 
-// ===== الكاميرا =====
 async function startCamera(){
   stopCamera();
   try{ currentStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:currentFacing}, audio:false});
@@ -618,7 +622,6 @@ function showDeviceFull(i){
 }
 </script>
 <script>
-// ===== التوافقات + المفضلة + الأسعار =====
 function toggleFavDevice(key){
   var idx = favDevices.indexOf(key);
   if(idx === -1) favDevices.push(key);
@@ -669,8 +672,6 @@ function doSearch(){
   openCat('compat');
   document.getElementById('compatList').innerHTML=found.map(function(d){ var idx=all.indexOf(d); return buildDeviceCardHtml(d, idx); }).join('');
 }
-
-// ===== Unlock =====
 function renderUnlockOps(){}
 function startUnlock(){
   var log=document.getElementById('unlockLog'); var bar=document.getElementById('unlockBar');
@@ -681,15 +682,11 @@ function startUnlock(){
   var steps=['جار الاتصال بالجهاز ('+brand+' - '+model+')...','قراءة معلومات الجهاز...','تنفيذ عملية '+op+'...','ازالة القفل...','تم بنجاح ✅'];
   var i=0; var iv=setInterval(function(){ if(i>=steps.length){ clearInterval(iv); addLog('عملية '+op+' على '+model); return; } log.innerHTML+='<div style="color:var(--emerald)">'+escapeHtml(steps[i])+'</div>'; log.scrollTop=log.scrollHeight; bar.style.width=((i+1)/steps.length*100)+'%'; i++; },800);
 }
-
-// ===== مخططات =====
 function renderBorneo(){
   var q=(document.getElementById('borneoSearch')?document.getElementById('borneoSearch').value.toLowerCase():'');
   var list=getAllDevices().filter(function(d){ return ((d.name||'')+(d.model||'')+(d.compat||d.desc||'')+(d.note||'')).toLowerCase().indexOf(q)!==-1; });
   document.getElementById('borneoList').innerHTML=list.map(function(d,i){ return '<div class="result-card" style="cursor:pointer" onclick="openCat(\'compat\');setTimeout(function(){showDeviceFull('+i+')},60)"><b>📜 '+escapeHtml(d.name)+'</b> - <span style="color:var(--sky)">'+escapeHtml(d.model||'')+'</span><br>🔧 '+escapeHtml(d.compat||d.desc||'')+(d.note?'<br><small style="color:var(--amber)">💡 '+escapeHtml(d.note)+'</small>':'')+'<br><small style="color:var(--emerald)">مخطط متوفر - اضغط للتفاصيل</small></div>'; }).join('') || '<p style="color:var(--muted)">ماكو نتيجة</p>';
 }
-
-// ===== الاشعارات =====
 function addLog(msg){
   var t = new Date().toLocaleString('ar-IQ');
   logsCache.unshift({msg:msg, time:t});
@@ -713,7 +710,6 @@ function clearLogs(){
 }
 </script>
 <script>
-// ===== الصيانة - معلومات العميل + جاهزية واتساب + تحديث الحالة =====
 function loadRepairsRealtime(){
   if(!window.db){ renderRepairs(); updateAdminStats(); return; }
   window.db.collection('repairs').orderBy('createdAt','desc').onSnapshot(function(snap){
@@ -823,8 +819,6 @@ function adminClearRepairs(){
     updateAdminStats();
   }
 }
-
-// ===== فيديوهات الدورات - تصنيف + مفضلة + رفع حتى 120 MB =====
 function setCourseFilter(cat, btnEl){
   currentCourseCat = cat;
   var chips = document.querySelectorAll('#courseFilterRow .chip');
@@ -917,69 +911,7 @@ function renderHomeVideos(){
 }
 </script>
 <script>
-function explainUploadError(err){
-  var code = (err && err.code) ? String(err.code) : '';
-  var msg = (err && err.message) ? String(err.message) : '';
-  if(code === 'storage/unauthorized' || msg.indexOf('unauthorized') !== -1 || msg.indexOf('403') !== -1){
-    return 'غير مسموح في Storage (تحقق من تفعيل Storage وكتابة allow read, write: if true; ونشر القواعد)';
-  }
-  if(code === 'storage/quota-exceeded' || msg.indexOf('quota') !== -1){
-    return 'تم تجاوز حصة التخزين في Firebase (تحتاج تفعيل خطة Blaze أو تفريغ مساحة)';
-  }
-  if(code === 'storage/retry-limit-exceeded' || msg.indexOf('network') !== -1 || msg.indexOf('timeout') !== -1){
-    return 'انقطع الاتصال أو ضعف أثناء الرفع (أعد المحاولة على شبكة مستقرة)';
-  }
-  return msg || 'تعذر رفع الفيديو إلى Storage';
-}
-
-function putFileWithStorage(storageInst, file, storagePath, onProgress){
-  return new Promise(function(resolve, reject){
-    if(!storageInst){
-      reject({ code: 'storage/unavailable', message: 'Storage غير مهيأ' });
-      return;
-    }
-    var ref = storageInst.ref().child(storagePath);
-    var meta = { contentType: file.type || 'video/mp4' };
-    var task = ref.put(file, meta);
-
-    task.on('state_changed',
-      function(snapshot){
-        var pct = snapshot.totalBytes > 0 ? Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100) : 0;
-        if(typeof onProgress === 'function') onProgress(pct);
-      },
-      function(err){
-        reject(err || new Error('فشل رفع الملف'));
-      },
-      function(){
-        task.snapshot.ref.getDownloadURL().then(function(downloadUrl){
-          resolve({ url: downloadUrl, path: storagePath, bucketInst: storageInst });
-        }).catch(function(err){
-          reject(err || new Error('تعذر جلب رابط الفيديو'));
-        });
-      }
-    );
-  });
-}
-
-function uploadLargeVideoToStorage(file, onProgress){
-  if(!window.storage && !window.storageAlt){
-    return Promise.reject(new Error('Firebase Storage غير مفعّل في الكود'));
-  }
-  var cleanName = (file.name || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_');
-  var storagePath = 'courses_videos/' + Date.now() + '_' + cleanName;
-
-  var primary = window.storage || window.storageAlt;
-  var fallback = (window.storage && window.storageAlt && window.storage !== window.storageAlt) ? window.storageAlt : null;
-
-  return putFileWithStorage(primary, file, storagePath, onProgress).catch(function(firstErr){
-    if(!fallback) throw new Error(explainUploadError(firstErr));
-    if(typeof onProgress === 'function') onProgress(0);
-    return putFileWithStorage(fallback, file, storagePath, onProgress).catch(function(secondErr){
-      throw new Error(explainUploadError(secondErr || firstErr));
-    });
-  });
-}
-
+// ===== الرفع الجديد - Supabase Storage بدل Firebase Storage =====
 function saveCourseToFirestore(title, desc, cat, videoUrl, storagePath){
   var courseObj = {
     id: 'crs_' + Date.now(),
@@ -1000,7 +932,6 @@ function saveCourseToFirestore(title, desc, cat, videoUrl, storagePath){
   renderHomeVideos();
   renderAdminVideos();
   updateAdminStats();
-
   if(window.db){
     var payload = {
       title: title,
@@ -1033,10 +964,8 @@ function adminUploadVideo(){
   var directUrl=document.getElementById('admVideoUrlInput') ? document.getElementById('admVideoUrlInput').value.trim() : '';
   var file=document.getElementById('admVideoFile').files[0];
   if(!title){ alert('اكتب عنوان الفيديو'); return; }
-
   var btn=document.getElementById('uploadBtn');
   var statusEl=document.getElementById('uploadStatus');
-
   if(!file && directUrl){
     btn.disabled=true; btn.textContent='جاري النشر...';
     statusEl.textContent='جاري نشر الفيديو للكل...';
@@ -1057,26 +986,23 @@ function adminUploadVideo(){
     });
     return;
   }
-
   if(!file){ alert('اختار فيديو من جهازك'); return; }
-
   if(file.size > MAX_VIDEO_BYTES){
     var actualMb = (file.size / (1024 * 1024)).toFixed(1);
     alert('حجم الفيديو ('+actualMb+' MB) أكبر من الحد المسموح (120 MB).');
     return;
   }
-
   var sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-  btn.disabled=true; btn.textContent='جاري الرفع... 0%';
-  statusEl.textContent='جاري رفع الفيديو ('+sizeMb+' MB) 0% - لا تطلع من الصفحة';
-
-  uploadLargeVideoToStorage(file, function(p){
-    btn.textContent='جاري الرفع... '+p+'%';
-    statusEl.textContent='جاري رفع الفيديو ('+sizeMb+' MB) '+p+'% - لا تطلع';
-  }).then(function(uploaded){
-    btn.textContent='جاري الحفظ... 100%';
+  btn.disabled=true; btn.textContent='جاري الرفع...';
+  statusEl.textContent='جاري رفع الفيديو ('+sizeMb+' MB) - لا تطلع من الصفحة';
+  var cleanName = (file.name || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_');
+  var fileName = Date.now() + '_' + cleanName;
+  supabaseClient.storage.from('videos').upload(fileName, file, { contentType: file.type || 'video/mp4', upsert: false }).then(function(res){
+    if(res.error){ throw new Error(res.error.message); }
+    var publicUrl = SUPABASE_URL + '/storage/v1/object/public/videos/' + fileName;
+    btn.textContent='جاري الحفظ...';
     statusEl.textContent='جاري حفظ الرابط للجميع...';
-    return saveCourseToFirestore(title, desc, cat, uploaded.url, uploaded.path);
+    return saveCourseToFirestore(title, desc, cat, publicUrl, fileName);
   }).then(function(res){
     document.getElementById('admVideoTitle').value='';
     document.getElementById('admCourseDesc').value='';
@@ -1113,9 +1039,8 @@ function deleteCourse(id, storagePath){
   if(window.db && id){
     window.db.collection('courses').doc(id).delete().catch(function(){});
   }
-  if(storagePath){
-    if(window.storage) window.storage.ref().child(storagePath).delete().catch(function(){});
-    if(window.storageAlt) window.storageAlt.ref().child(storagePath).delete().catch(function(){});
+  if(storagePath && typeof supabaseClient !== 'undefined'){
+    supabaseClient.storage.from('videos').remove([storagePath]).then(function(){}, function(){});
   }
 }
 function renderAdminVideos(){
@@ -1124,7 +1049,6 @@ function renderAdminVideos(){
   el.innerHTML=coursesCache.map(function(c){ var safeId = String(c.id || '').replace(/'/g, "\\'"); var safePath = String(c.storagePath || '').replace(/'/g, "\\'"); return '<div class="result-card">🎓 '+escapeHtml(c.title)+' <span class="badge">'+escapeHtml(getCategoryLabel(c.cat))+'</span> <button class="btn btn-red" style="width:auto;padding:6px 10px" onclick="deleteCourse(\''+safeId+'\',\''+safePath+'\')">حذف</button></div>'; }).join('');
 }
 
-// ===== المطور =====
 function adminChangePass(){
   var oldP=document.getElementById('admOldPass').value;
   var newP=document.getElementById('admChangeNewPass').value;
@@ -1170,8 +1094,6 @@ function renderAdminCompat(){
   var f=extraCompat.filter(function(c){ return ((c.name||'')+(c.desc||'')).toLowerCase().indexOf(q)!==-1; });
   el.innerHTML=f.map(function(c){ return '<div class="result-card">'+escapeHtml(c.name)+' - '+escapeHtml(c.desc||'')+'</div>'; }).join('') || '<p style="color:var(--muted)">ماكو توافقات مضافة</p>';
 }
-
-// ===== نسخة احتياطية واستعادة JSON =====
 function exportBackupJSON(){
   var payload = {
     exportedAt: new Date().toISOString(),
